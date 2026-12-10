@@ -149,31 +149,31 @@
 
 ## 3. 파일 구성 및 챕터 앵커 규칙
 
-모든 챕터 파일은 `chapters/` 디렉터리에 위치하며, 마스터 파일 `book.adoc`에서 `include::`로 포함됩니다.
+모든 챕터 파일은 프로젝트 루트 디렉터리에 위치하며, 마스터 파일 `index.adoc`에서 `include::`로 포함됩니다.
 교차 참조(`<<...>>`)가 장 사이에서 끊어지지 않도록 아래 **표준 앵커 ID**를 반드시 각 챕터 제목 바로 위에 선언합니다.
 
-| 원본 HTML (`_source/`) | 대상 AsciiDoc (`chapters/`) | 챕터 앵커 ID | 챕터 헤더 형식 |
+| 원본 HTML (`source/`) | 대상 AsciiDoc (루트) | 챕터 앵커 ID | 챕터 헤더 형식 |
 | --- | --- | --- | --- |
-| `dedication.html` | `chapters/00a-dedication.adoc` | `[[dedication]]` | `[dedication]` + `== 헌사` |
-| `acknowledgements.html` | `chapters/00b-acknowledgements.adoc` | `[[acknowledgements]]` | `[acknowledgments]` + `== 감사의 글` |
-| `00-introduction.html` | `chapters/00-introduction.adoc` | `[[ch-00-introduction]]` | `[preface]` + `== 들어가며` |
-| `01-common-concepts.html` | `chapters/01-common-concepts.adoc` | `[[ch-01-common-concepts]]` | `== 기초 개념` |
-| `02-basic-raytracing.html` | `chapters/02-basic-raytracing.adoc` | `[[ch-02-basic-raytracing]]` | `== 기본 레이트레이싱` |
-| `03-light.html` | `chapters/03-light.adoc` | `[[ch-03-light]]` | `== 빛` |
-| `04-shadows-and-reflections.html` | `chapters/04-shadows-and-reflections.adoc` | `[[ch-04-shadows-and-reflections]]` | `== 그림자와 반사` |
-| `05-extending-the-raytracer.html` | `chapters/05-extending-the-raytracer.adoc` | `[[ch-05-extending-the-raytracer]]` | `== 레이트레이서 확장하기` |
-| `06-lines.html` | `chapters/06-lines.adoc` | `[[ch-06-lines]]` | `== 직선` |
-| `07-filled-triangles.html` | `chapters/07-filled-triangles.adoc` | `[[ch-07-filled-triangles]]` | `== 채워진 삼각형` |
-| `08-shaded-triangles.html` | `chapters/08-shaded-triangles.adoc` | `[[ch-08-shaded-triangles]]` | `== 셰이딩된 삼각형` |
-| `09-perspective-projection.html` | `chapters/09-perspective-projection.adoc` | `[[ch-09-perspective-projection]]` | `== 원근 투영` |
-| `10-describing-and-rendering-a-scene.html` | `chapters/10-describing-and-rendering-a-scene.adoc` | `[[ch-10-describing-and-rendering-a-scene]]` | `== 장면 기술과 렌더링` |
-| `11-clipping.html` | `chapters/11-clipping.adoc` | `[[ch-11-clipping]]` | `== 클리핑` |
-| `12-hidden-surface-removal.html` | `chapters/12-hidden-surface-removal.adoc` | `[[ch-12-hidden-surface-removal]]` | `== 은면 제거` |
-| `13-shading.html` | `chapters/13-shading.adoc` | `[[ch-13-shading]]` | `== 셰이딩` |
-| `14-textures.html` | `chapters/14-textures.adoc` | `[[ch-14-textures]]` | `== 텍스처` |
-| `15-extending-the-rasterizer.html` | `chapters/15-extending-the-rasterizer.adoc` | `[[ch-15-extending-the-rasterizer]]` | `== 래스터라이저 확장하기` |
-| `A0-linear-algebra.html` | `chapters/A0-linear-algebra.adoc` | `[[app-linear-algebra]]` | `[appendix]` + `== 선형대수` |
-| `afterword.html` | `chapters/A1-afterword.adoc` | `[[afterword]]` | `== 마치며` |
+| `dedication.html` | `00a-dedication.adoc` | `[[dedication]]` | `[dedication]` + `== 헌사` |
+| `acknowledgements.html` | `00b-acknowledgements.adoc` | `[[acknowledgements]]` | `[acknowledgments]` + `== 감사의 글` |
+| `00-introduction.html` | `00-introduction.adoc` | `[[ch-00-introduction]]` | `[preface]` + `== 들어가며` |
+| `01-common-concepts.html` | `01-common-concepts.adoc` | `[[ch-01-common-concepts]]` | `== 기초 개념` |
+| `02-basic-raytracing.html` | `02-basic-raytracing.adoc` | `[[ch-02-basic-raytracing]]` | `== 기본 레이트레이싱` |
+| `03-light.html` | `03-light.adoc` | `[[ch-03-light]]` | `== 빛` |
+| `04-shadows-and-reflections.html` | `04-shadows-and-reflections.adoc` | `[[ch-04-shadows-and-reflections]]` | `== 그림자와 반사` |
+| `05-extending-the-raytracer.html` | `05-extending-the-raytracer.adoc` | `[[ch-05-extending-the-raytracer]]` | `== 레이트레이서 확장하기` |
+| `06-lines.html` | `06-lines.adoc` | `[[ch-06-lines]]` | `== 직선` |
+| `07-filled-triangles.html` | `07-filled-triangles.adoc` | `[[ch-07-filled-triangles]]` | `== 채워진 삼각형` |
+| `08-shaded-triangles.html` | `08-shaded-triangles.adoc` | `[[ch-08-shaded-triangles]]` | `== 셰이딩된 삼각형` |
+| `09-perspective-projection.html` | `09-perspective-projection.adoc` | `[[ch-09-perspective-projection]]` | `== 원근 투영` |
+| `10-describing-and-rendering-a-scene.html` | `10-describing-and-rendering-a-scene.adoc` | `[[ch-10-describing-and-rendering-a-scene]]` | `== 장면 기술과 렌더링` |
+| `11-clipping.html` | `11-clipping.adoc` | `[[ch-11-clipping]]` | `== 클리핑` |
+| `12-hidden-surface-removal.html` | `12-hidden-surface-removal.adoc` | `[[ch-12-hidden-surface-removal]]` | `== 은면 제거` |
+| `13-shading.html` | `13-shading.adoc` | `[[ch-13-shading]]` | `== 셰이딩` |
+| `14-textures.html` | `14-textures.adoc` | `[[ch-14-textures]]` | `== 텍스처` |
+| `15-extending-the-rasterizer.html` | `15-extending-the-rasterizer.adoc` | `[[ch-15-extending-the-rasterizer]]` | `== 래스터라이저 확장하기` |
+| `A0-linear-algebra.html` | `A0-linear-algebra.adoc` | `[[app-linear-algebra]]` | `[appendix]` + `== 선형대수` |
+| `afterword.html` | `A1-afterword.adoc` | `[[afterword]]` | `== 마치며` |
 
 > **제외할 HTML 보일러플레이트**: 원본 HTML의 `<div class="nav">`, `<div class="cgfs-buy">`, `<div class="centered">`(이전/다음 페이지 링크), `<div class="cgfs_navbar">`, `<div class="signup">`, `<div class="copyright">`는 번역 대상이 아닙니다. 본문 콘텐츠만 옮깁니다.
 
@@ -183,7 +183,7 @@
 
 ### 4.1 섹션 계층 (Heading Levels)
 
-`book.adoc`에서 `:doctype: book`과 파트(`= 1부: ...`)를 사용하므로 각 챕터 파일 내부의 제목 수준은 다음과 같이 맞춥니다.
+`index.adoc`에서 `:doctype: book`과 파트(`= 1부: ...`)를 사용하므로 각 챕터 파일 내부의 제목 수준은 다음과 같이 맞춥니다.
 
 - 원본 `<h1>` (장 제목) → `== 장 제목`
 - 원본 `<h2>` (절 제목) → `=== 절 제목`
@@ -192,7 +192,7 @@
 
 ### 4.2 수식 (`latexmath` / `[stem]`)
 
-`book.adoc`에 `:stem: latexmath`가 설정되어 있습니다.
+`index.adoc`에 `:stem: latexmath`가 설정되어 있습니다.
 
 - **인라인 수식**: 원본 `<span class="math inline">\(...\)</span>` → `latexmath:[...]`
   - 예: `카메라 위치는 latexmath:[O = (0, 0, 0)]입니다.`
@@ -231,7 +231,7 @@
 
 ### 4.4 이미지와 그림 (`image::`)
 
-- 모든 이미지는 `images/` 디렉터리에 다운로드되어 있으며, `book.adoc`에 `:imagesdir: images`가 설정되어 있습니다.
+- 모든 이미지는 `images/` 디렉터리에 다운로드되어 있으며, `index.adoc`에 `:imagesdir: images`가 설정되어 있습니다.
 - 따라서 `image::` 지시자에는 디렉터리 경로 없이 **파일명만** 적습니다.
 - 원본 `<img id="fig:...">`의 ID는 콜론을 하이픈으로 바꾼 `[[fig-...]]` 앵커로 선언합니다.
 - `.캡션`에는 `Figure 2-1:`이나 `그림 2-1:` 같은 번호 접두사를 **직접 쓰지 마세요** (`:figure-caption: 그림`이 자동으로 번호를 붙입니다).
@@ -276,7 +276,7 @@
 
 - 다른 장 참조: `<<ch-01-common-concepts>>`, `<<app-linear-algebra>>` (표시 텍스트를 지정할 때는 `<<ch-01-common-concepts, 1장(기초 개념)>>` 또는 `<<ch-01-common-concepts>>`).
 - 그림/표/코드 참조: `<<fig-swiss-landscape>>`, `<<lst-raytrace-pseudo>>`, `<<tbl-parameter-space>>`.
-- `book.adoc`에 `:xrefstyle: short`가 설정되어 있어 `<<fig-swiss-landscape>>`가 자동으로 `그림 N` 형태로 렌더링됩니다.
+- `index.adoc`에 `:xrefstyle: short`가 설정되어 있어 `<<fig-swiss-landscape>>`가 자동으로 `그림 N` 형태로 렌더링됩니다.
 
 ### 4.8 한국어 AsciiDoc 주의사항 (필독!)
 
@@ -297,8 +297,8 @@
 
 ```bash
 # 개별 챕터 문법 검증 (경고 없이 종료 코드 0이어야 함)
-asciidoctor -a imagesdir=../images -a stem=latexmath -o /tmp/check.html chapters/01-common-concepts.adoc
+asciidoctor -a imagesdir=images -a stem=latexmath -o /tmp/check.html 01-common-concepts.adoc
 
 # 전체 도서 HTML 빌드
-asciidoctor -o /tmp/cgfs-ko.html book.adoc
+asciidoctor -o /tmp/cgfs-ko.html index.adoc
 ```

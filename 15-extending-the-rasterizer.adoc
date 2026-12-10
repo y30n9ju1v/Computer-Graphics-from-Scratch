@@ -1,4 +1,4 @@
-ifndef::imagesdir[:imagesdir: ../images]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch-15-extending-the-rasterizer]]
 == 래스터라이저 확장하기

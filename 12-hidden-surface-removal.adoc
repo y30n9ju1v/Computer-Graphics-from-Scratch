@@ -1,4 +1,4 @@
-ifndef::imagesdir[:imagesdir: ../images]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch-12-hidden-surface-removal]]
 == 은면 제거

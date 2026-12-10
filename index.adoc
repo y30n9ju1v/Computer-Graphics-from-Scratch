@@ -34,13 +34,13 @@ Gabriel Gambetta
 // 앞부분 (Front Matter)
 // ============================================================================
 
-include::chapters/00a-dedication.adoc[]
+include::00a-dedication.adoc[]
 
-include::chapters/00b-acknowledgements.adoc[]
+include::00b-acknowledgements.adoc[]
 
-include::chapters/00-introduction.adoc[]
+include::00-introduction.adoc[]
 
-include::chapters/01-common-concepts.adoc[]
+include::01-common-concepts.adoc[]
 
 // ============================================================================
 // 1부: 레이트레이싱 (Part I: Raytracing)
@@ -49,13 +49,13 @@ include::chapters/01-common-concepts.adoc[]
 [[part-raytracing]]
 = 1부: 레이트레이싱
 
-include::chapters/02-basic-raytracing.adoc[]
+include::02-basic-raytracing.adoc[]
 
-include::chapters/03-light.adoc[]
+include::03-light.adoc[]
 
-include::chapters/04-shadows-and-reflections.adoc[]
+include::04-shadows-and-reflections.adoc[]
 
-include::chapters/05-extending-the-raytracer.adoc[]
+include::05-extending-the-raytracer.adoc[]
 
 // ============================================================================
 // 2부: 래스터화 (Part II: Rasterization)
@@ -64,32 +64,32 @@ include::chapters/05-extending-the-raytracer.adoc[]
 [[part-rasterization]]
 = 2부: 래스터화
 
-include::chapters/06-lines.adoc[]
+include::06-lines.adoc[]
 
-include::chapters/07-filled-triangles.adoc[]
+include::07-filled-triangles.adoc[]
 
-include::chapters/08-shaded-triangles.adoc[]
+include::08-shaded-triangles.adoc[]
 
-include::chapters/09-perspective-projection.adoc[]
+include::09-perspective-projection.adoc[]
 
-include::chapters/10-describing-and-rendering-a-scene.adoc[]
+include::10-describing-and-rendering-a-scene.adoc[]
 
-include::chapters/11-clipping.adoc[]
+include::11-clipping.adoc[]
 
-include::chapters/12-hidden-surface-removal.adoc[]
+include::12-hidden-surface-removal.adoc[]
 
-include::chapters/13-shading.adoc[]
+include::13-shading.adoc[]
 
-include::chapters/14-textures.adoc[]
+include::14-textures.adoc[]
 
-include::chapters/15-extending-the-rasterizer.adoc[]
+include::15-extending-the-rasterizer.adoc[]
 
 // ============================================================================
 // 부록 및 맺음말 (Appendixes & Afterword)
 // ============================================================================
 
-include::chapters/A0-linear-algebra.adoc[]
+include::A0-linear-algebra.adoc[]
 
 :sectnums!:
 
-include::chapters/A1-afterword.adoc[]
+include::A1-afterword.adoc[]

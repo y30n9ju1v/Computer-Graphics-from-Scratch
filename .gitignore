@@ -1,0 +1,5 @@
+# Rendered outputs & OS files
+index.html
+*.html
+!source/*.html
+.DS_Store

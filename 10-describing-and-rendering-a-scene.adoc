@@ -1,4 +1,4 @@
-ifndef::imagesdir[:imagesdir: ../images]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch-10-describing-and-rendering-a-scene]]
 == 장면 기술과 렌더링
