@@ -1,5 +1,4 @@
 # Rendered outputs & OS files
 *.html
-!index.html
 !source/*.html
 .DS_Store
