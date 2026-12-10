@@ -1,4 +1,6 @@
 ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
 
 [[ch-12-hidden-surface-removal]]
 == 은면 제거

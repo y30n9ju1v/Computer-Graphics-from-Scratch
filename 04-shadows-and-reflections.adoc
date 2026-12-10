@@ -1,4 +1,6 @@
 ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
 
 [[ch-04-shadows-and-reflections]]
 == 그림자와 반사

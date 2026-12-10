@@ -1,4 +1,6 @@
 ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
 
 [[ch-15-extending-the-rasterizer]]
 == 래스터라이저 확장하기

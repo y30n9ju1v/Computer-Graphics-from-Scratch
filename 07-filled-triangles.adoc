@@ -1,4 +1,6 @@
 ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
 
 [[ch-07-filled-triangles]]
 == 채워진 삼각형
