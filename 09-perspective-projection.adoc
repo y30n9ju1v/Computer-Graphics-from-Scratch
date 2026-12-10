@@ -12,6 +12,7 @@ ifndef::imagesdir[:imagesdir: images]
 카메라 앞쪽 어딘가에 점 latexmath:[P]가 있다고 가정합시다. 우리가 구하려는 것은 카메라가 점 latexmath:[P]를 바라볼 때 통과하는 뷰포트 위의 점 latexmath:[P\, ']입니다(<<fig-perspective_projection>>).
 
 [[fig-perspective_projection]]
+[caption="그림 9-1. "]
 .간단한 원근 투영 구성. 카메라는 투영 평면 위에 있는 latexmath:[P\, ']을 통해 latexmath:[P]를 바라봅니다.
 image::r12-perspective.png[간단한 원근 투영 구성. 카메라는 투영 평면 위에 있는 P'을 통해 P를 바라봅니다.]
 
@@ -22,6 +23,7 @@ image::r12-perspective.png[간단한 원근 투영 구성. 카메라는 투영 �
 latexmath:[P\, ']을 구하기 위해 <<fig-perspective_projection>>의 구성을 말 그대로 다른 각도에서 바라봅시다. <<fig-perspective_side_view>>는 마치 우리가 latexmath:[\vec{X}]축 위에 서서 "오른쪽"에서 이 구성을 바라본 모습을 나타냅니다. latexmath:[\vec{Y_+}]는 위쪽을, latexmath:[\vec{Z_+}]는 오른쪽을 가리키며, latexmath:[\vec{X_+}]는 우리 쪽을 향합니다.
 
 [[fig-perspective_side_view]]
+[caption="그림 9-2. "]
 .오른쪽에서 바라본 원근 투영 구성
 image::r12-perspective2.png[오른쪽에서 바라본 원근 투영 구성]
 
@@ -53,6 +55,7 @@ P\, '_y = {P_y \cdot d \over P_z}
 이번에는 같은 구성을 위에서 내려다본 그림을 그려 봅시다. latexmath:[\vec{Z_+}]는 위쪽을, latexmath:[\vec{X_+}]는 오른쪽을 가리키고, latexmath:[\vec{Y_+}]는 우리 쪽을 향합니다(<<fig-perspective_top_view>>).
 
 [[fig-perspective_top_view]]
+[caption="그림 9-3. "]
 .위에서 내려다본 원근 투영 구성
 image::r12-perspective3.png[위에서 내려다본 원근 투영 구성]
 
@@ -117,6 +120,7 @@ C_y = {{P\, '_y \cdot C_h} \over {V_h}}
 이제 바로 첫 번째 3D 물체인 정육면체(cube)를 그려 볼 수 있습니다. 8개 정점의 좌표를 정의하고, 정육면체의 모서리를 이루는 12쌍의 정점을 각각 투영해 그 사이를 선분으로 이으면 됩니다(<<lst-draw_cube>>).
 
 [[lst-draw_cube]]
+[caption="코드 9-1. "]
 .정육면체 그리기
 [source]
 ----
@@ -159,9 +163,10 @@ DrawLine(ProjectVertex(vCf), ProjectVertex(vCb), GREEN);
 DrawLine(ProjectVertex(vDf), ProjectVertex(vDb), GREEN);
 ----
 
-실행하면 <<fig-perspective_cube>>과 같은 결과를 얻습니다.
+실행하면 <<fig-perspective_cube>>와 같은 결과를 얻습니다.
 
 [[fig-perspective_cube]]
+[caption="그림 9-4. "]
 .2D 캔버스에 투영한 첫 번째 3D 물체: 정육면체
 image::raster-05.png[2D 캔버스에 투영한 첫 번째 3D 물체: 정육면체]
 

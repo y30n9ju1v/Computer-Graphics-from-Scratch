@@ -32,6 +32,7 @@ P\,'_y = {P_y \cdot d \over P_z}
 단일 클리핑 평면만 사용해도 카메라 뒤쪽의 물체가 렌더링되지 않도록 막아 올바른 결과를 얻을 수 있지만, 효율 면에서는 최선이 아닙니다. 카메라 앞쪽에 있더라도 실제로는 보이지 않는 물체가 있을 수 있기 때문입니다. 예를 들어 투영 평면 근처에 있지만 오른쪽으로 아주 멀리 떨어진 물체는 뷰포트 바깥으로 투영되므로 화면에 보이지 않습니다(<<fig-unclipped_object>>).
 
 [[fig-unclipped_object]]
+[caption="그림 11-1. "]
 .투영 평면 앞쪽에 있지만 뷰포트 바깥으로 투영되는 물체
 image::r14-unclipped-object.png[투영 평면 앞쪽에 있지만 뷰포트 바깥으로 투영되는 물체]
 
@@ -40,6 +41,7 @@ image::r14-unclipped-object.png[투영 평면 앞쪽에 있지만 뷰포트 바�
 이를 위해 뷰포트에 실제로 보여야 하는 영역에 __정확히__ 맞춰 장면을 잘라 내는 추가 평면들을 정의할 수 있습니다. 이 평면들은 카메라와 뷰포트의 네 변으로 정의됩니다(<<fig-clipping_planes>>).
 
 [[fig-clipping_planes]]
+[caption="그림 11-2. "]
 .클리핑 볼륨을 정의하는 다섯 개의 평면
 image::r14-clipping-planes.png[클리핑 볼륨을 정의하는 다섯 개의 평면]
 
@@ -54,6 +56,7 @@ image::r14-clipping-planes.png[클리핑 볼륨을 정의하는 다섯 개의 �
 각각 네 개의 삼각형으로 이루어진 여러 물체가 놓인 장면을 생각해 봅시다(<<fig-scene_before_clipping>>).
 
 [[fig-scene_before_clipping]]
+[caption="그림 11-3. "]
 .세 개의 물체가 있는 장면
 image::r14-clip1.png[세 개의 물체가 있는 장면]
 
@@ -62,18 +65,21 @@ image::r14-clip1.png[세 개의 물체가 있는 장면]
 첫 번째 단계에서는 물체 전체를 한꺼번에 분류합니다. 물체가 클리핑 볼륨 안에 완전히 들어 있다면 채택하고(<<fig-clip2>>의 초록색), 완전히 바깥에 있다면 폐기합니다(<<fig-clip2>>의 빨간색).
 
 [[fig-clip2]]
+[caption="그림 11-4. "]
 .물체 단위의 클리핑. 초록색은 채택, 빨간색은 폐기, 회색은 추가 처리가 필요한 물체입니다.
 image::r14-clip2.png[물체 단위의 클리핑]
 
 물체 전체를 채택하거나 폐기할 수 없다면 다음 단계로 넘어가 해당 물체의 각 삼각형을 개별적으로 분류합니다. 삼각형이 클리핑 볼륨 안에 완전히 들어 있으면 채택하고, 완전히 바깥에 있으면 폐기합니다(<<fig-clip3>>).
 
 [[fig-clip3]]
+[caption="그림 11-5. "]
 .삼각형 단위의 클리핑. 가장 오른쪽 물체의 각 삼각형은 채택되거나, 폐기되거나, 추가 처리가 필요한 상태로 분류됩니다.
 image::r14-clip3.png[삼각형 단위의 클리핑]
 
 마지막으로 채택도 폐기도 되지 않은 삼각형에 대해서는 삼각형 자체를 클리핑해야 합니다. 원래 삼각형을 제거하고, 클리핑 볼륨 내부에 속하는 영역을 덮도록 한 개 또는 두 개의 새 삼각형을 추가합니다(<<fig-clip4>>).
 
 [[fig-clip4]]
+[caption="그림 11-6. "]
 .정점 단위의 클리핑. 클리핑 볼륨에 일부만 걸친 각 삼각형은 클리핑 볼륨 안에 완전히 들어오는 한 개 또는 두 개의 삼각형으로 분할됩니다.
 image::r14-clip4.png[정점 단위의 클리핑]
 
@@ -133,35 +139,40 @@ latexmath:[\vec{N}]이 평면의 법선이라면 latexmath:[-\vec{N}] 역시 같
 어쨌든 각 모델을 완전히 감싸는 구의 중심 latexmath:[C]와 반지름 latexmath:[r]을 알고 있다고 가정합시다. <<fig-clip_spheres_1>>은 여러 물체와 각 물체의 경계 구가 있는 장면을 보여 줍니다.
 
 [[fig-clip_spheres_1]]
+[caption="그림 11-7. "]
 .여러 물체와 각 물체의 경계 구가 있는 장면
 image::r14-clip-spheres-1.png[여러 물체와 각 물체의 경계 구가 있는 장면]
 
 이 경계 구와 평면의 공간적 관계는 다음 세 가지로 분류할 수 있습니다.
 
 구가 평면의 완전히 앞쪽에 있는 경우::
-물체 전체를 채택합니다. 이 평면에 대해서는 더 이상 클리핑할 필요가 없습니다(물론 다른 평면에 의해 클리핑될 수는 있습니다). <<fig-clip_spheres_2>>가 그 예입니다.
+물체 전체를 채택합니다. 이 평면에 대해서는 더 이상 클리핑할 필요가 없습니다(물론 다른 평면에 의해 클리핑될 수는 있습니다). <<fig-clip_spheres_2>>이 그 예입니다.
 
 [[fig-clip_spheres_2]]
+[caption="그림 11-8. "]
 .초록색 물체는 채택됩니다.
 image::r14-clip-spheres-2.png[초록색 물체는 채택됩니다.]
 
 구가 평면의 완전히 뒤쪽에 있는 경우::
-물체 전체를 폐기합니다. 더 이상 클리핑할 필요가 없습니다(다른 평면이 어떻든 이 물체의 어떤 부분도 클리핑 볼륨 안에 들어올 수 없기 때문입니다). <<fig-clip_spheres_3>>이 그 예입니다.
+물체 전체를 폐기합니다. 더 이상 클리핑할 필요가 없습니다(다른 평면이 어떻든 이 물체의 어떤 부분도 클리핑 볼륨 안에 들어올 수 없기 때문입니다). <<fig-clip_spheres_3>>가 그 예입니다.
 
 [[fig-clip_spheres_3]]
+[caption="그림 11-9. "]
 .빨간색 물체는 폐기됩니다.
 image::r14-clip-spheres-3.png[빨간색 물체는 폐기됩니다.]
 
 평면이 구와 교차하는 경우::
-이 정보만으로는 물체의 일부가 클리핑 볼륨 안에 들어 있는지 알 수 없습니다. 물체가 완전히 안에 있을 수도, 완전히 밖에 있을 수도, 일부만 걸칠 수도 있습니다. 따라서 다음 단계로 넘어가 모델을 삼각형 단위로 클리핑해야 합니다. <<fig-clip_spheres_4>>가 그 예입니다.
+이 정보만으로는 물체의 일부가 클리핑 볼륨 안에 들어 있는지 알 수 없습니다. 물체가 완전히 안에 있을 수도, 완전히 밖에 있을 수도, 일부만 걸칠 수도 있습니다. 따라서 다음 단계로 넘어가 모델을 삼각형 단위로 클리핑해야 합니다. <<fig-clip_spheres_4>>이 그 예입니다.
 
 [[fig-clip_spheres_4]]
+[caption="그림 11-10. "]
 .회색 물체는 전체를 채택하거나 폐기할 수 없습니다.
 image::r14-clip-spheres-4.png[회색 물체는 전체를 채택하거나 폐기할 수 없습니다.]
 
-이 분류는 실제로 어떻게 계산할까요? 앞서 클리핑 평면을 표현한 방식 덕분에, 어떤 점이든 평면 방정식에 대입하면 그 점에서 평면까지의 부호 있는 거리를 바로 얻을 수 있습니다. 특히 경계 구의 중심에서 평면까지의 부호 있는 거리 latexmath:[d]를 계산할 수 있습니다. latexmath:[d > r]이면 구는 평면 앞쪽에 있고, latexmath:[d < -r]이면 평면 뒤쪽에 있으며, 그 외에 latexmath:[|d| < r]이면 평면이 구와 교차합니다. <<fig-clip_plane_sphere>>는 이 세 가지 경우를 모두 보여 줍니다.
+이 분류는 실제로 어떻게 계산할까요? 앞서 클리핑 평면을 표현한 방식 덕분에, 어떤 점이든 평면 방정식에 대입하면 그 점에서 평면까지의 부호 있는 거리를 바로 얻을 수 있습니다. 특히 경계 구의 중심에서 평면까지의 부호 있는 거리 latexmath:[d]를 계산할 수 있습니다. latexmath:[d > r]이면 구는 평면 앞쪽에 있고, latexmath:[d < -r]이면 평면 뒤쪽에 있으며, 그 외에 latexmath:[|d| < r]이면 평면이 구와 교차합니다. <<fig-clip_plane_sphere>>은 이 세 가지 경우를 모두 보여 줍니다.
 
 [[fig-clip_plane_sphere]]
+[caption="그림 11-11. "]
 .구의 중심에서 클리핑 평면까지의 부호 있는 거리를 통해 구가 평면 앞쪽에 있는지, 뒤쪽에 있는지, 평면과 교차하는지 알 수 있습니다.
 image::r14-clip-plane-sphere.png[구의 중심에서 클리핑 평면까지의 부호 있는 거리에 따른 세 가지 경우]
 
@@ -169,9 +180,10 @@ image::r14-clip-plane-sphere.png[구의 중심에서 클리핑 평면까지의 �
 
 구와 평면의 검사만으로 물체가 클리핑 평면의 완전히 앞쪽인지 뒤쪽인지 판별할 수 없다면, 물체를 이루는 각 삼각형을 평면에 대해 클리핑해야 합니다.
 
-삼각형의 각 정점에서 평면까지의 부호 있는 거리를 구하면 정점을 클리핑 평면 기준으로 분류할 수 있습니다. 거리가 0 이상이면 정점은 클리핑 평면 앞쪽에 있고, 그렇지 않으면 뒤쪽에 있습니다. <<fig-vertex_classification>>은 이 원리를 보여 줍니다.
+삼각형의 각 정점에서 평면까지의 부호 있는 거리를 구하면 정점을 클리핑 평면 기준으로 분류할 수 있습니다. 거리가 0 이상이면 정점은 클리핑 평면 앞쪽에 있고, 그렇지 않으면 뒤쪽에 있습니다. <<fig-vertex_classification>>는 이 원리를 보여 줍니다.
 
 [[fig-vertex_classification]]
+[caption="그림 11-12. "]
 .정점에서 클리핑 평면까지의 부호 있는 거리를 통해 정점이 평면 앞쪽에 있는지 뒤쪽에 있는지 알 수 있습니다.
 image::r14-vertex-classification.png[정점에서 클리핑 평면까지의 부호 있는 거리에 따른 분류]
 
@@ -190,10 +202,12 @@ image::r14-vertex-classification.png[정점에서 클리핑 평면까지의 부�
 삼각형 latexmath:[ABC]에서 평면 앞쪽에 있는 정점을 latexmath:[A]와 latexmath:[B]라고 합시다. 이 경우 latexmath:[ABC]를 버리고 두 개의 새 삼각형 latexmath:[ABA\,']과 latexmath:[A\,'BB\,']을 추가합니다. 여기서 latexmath:[A\,']과 latexmath:[B\,']은 각각 변 latexmath:[AC]와 latexmath:[BC]가 클리핑 평면과 만나는 교점입니다(<<fig-clip_triangle2>>).
 
 [[fig-clip_triangle_1_inside]]
+[caption="그림 11-13. "]
 .클리핑 볼륨 안에 정점이 하나, 밖에 정점이 두 개 있는 삼각형 latexmath:[ABC]는 단일 삼각형 latexmath:[AB\,'C\,']으로 대체됩니다.
 image::r14-clip-triangle1.png[정점 하나만 내부에 있는 삼각형의 클리핑]
 
 [[fig-clip_triangle2]]
+[caption="그림 11-14. "]
 .클리핑 볼륨 밖에 정점이 하나, 안에 정점이 두 개 있는 삼각형 latexmath:[ABC]는 두 삼각형 latexmath:[ABA\,']과 latexmath:[A\,'BB\,']으로 대체됩니다.
 image::r14-clip-triangle2.png[정점 두 개가 내부에 있는 삼각형의 클리핑]
 
@@ -253,6 +267,7 @@ Q = A + t(B - A)
 장면을 클리핑하려면 장면에 포함된 각 인스턴스를 클리핑합니다(<<lst-clip_scene>>).
 
 [[lst-clip_scene]]
+[caption="코드 11-1. "]
 .클리핑 평면 집합에 대해 장면을 클리핑하는 알고리즘
 [source]
 ----
@@ -273,6 +288,7 @@ ClipScene(scene, planes) {
 인스턴스를 클리핑할 때는 경계 구를 검사해 인스턴스 전체를 채택하거나 폐기하고, 평면과 교차할 때만 각 삼각형을 클리핑합니다(<<lst-clip_instance>>).
 
 [[lst-clip_instance]]
+[caption="코드 11-2. "]
 .클리핑 평면 집합에 대해 인스턴스를 클리핑하는 알고리즘
 [source]
 ----
@@ -306,6 +322,7 @@ ClipInstanceAgainstPlane(instance, plane) {
 마지막으로 삼각형을 클리핑할 때는 클리핑 평면 앞쪽에 있는 정점이 몇 개인지에 따라 삼각형을 채택하거나, 폐기하거나, 최대 두 개의 삼각형으로 분할합니다(<<lst-clip_triangles>>).
 
 [[lst-clip_triangles]]
+[caption="코드 11-3. "]
 .클리핑 평면에 대해 삼각형 집합을 클리핑하는 알고리즘
 [source]
 ----
@@ -322,19 +339,19 @@ ClipTriangle(triangle, plane) {
     d1 = SignedDistance(plane, triangle.v1)
     d2 = SignedDistance(plane, triangle.v2)
 
-    if {d0, d1, d2}가 모두 양수이면 {
+    if {d0, d1, d2} are all positive {
         return [triangle]
-    } else if {d0, d1, d2}가 모두 음수이면 {
+    } else if {d0, d1, d2} are all negative {
         return []
-    } else if {d0, d1, d2} 중 하나만 양수이면 {
-        A를 거리가 양수인 정점이라 하자
-        B' = Intersection(AB, plane) 계산
-        C' = Intersection(AC, plane) 계산
+    } else if only one of {d0, d1, d2} is positive {
+        let A be the vertex with a positive distance
+        compute B' = Intersection(AB, plane)
+        compute C' = Intersection(AC, plane)
         return [Triangle(A, B', C')]
-    } else /* {d0, d1, d2} 중 하나만 음수인 경우 */ {
-        C를 거리가 음수인 정점이라 하자
-        A' = Intersection(AC, plane) 계산
-        B' = Intersection(BC, plane) 계산
+    } else /* only one of {d0, d1, d2} is negative */ {
+        let C be the vertex with a negative distance
+        compute A' = Intersection(AC, plane)
+        compute B' = Intersection(BC, plane)
         return [Triangle(A, B, A'), Triangle(A', B, B')]
     }
 }
@@ -343,6 +360,7 @@ ClipTriangle(triangle, plane) {
 보조 함수 ``SignedDistance``는 점의 좌표를 평면 방정식에 그대로 대입해 계산합니다(<<lst-signed_distance>>).
 
 [[lst-signed_distance]]
+[caption="코드 11-4. "]
 .평면에서 점까지의 부호 있는 거리를 계산하는 함수
 [source]
 ----

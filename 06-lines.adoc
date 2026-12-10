@@ -195,25 +195,29 @@ DrawLine(P0, P1, color) {
 }
 ----
 
-이제 이 함수로 직선을 몇 개 그려 봅시다. <<fig-raster_line>>은 선분 latexmath:[(-200, -100)-(240, 120)]을 그린 결과이고, <<fig-raster_line_closeup>>은 이 직선을 확대한 모습입니다.
+이제 이 함수로 직선을 몇 개 그려 봅시다. <<fig-raster_line>>은 선분 latexmath:[(-200, -100)-(240, 120)]을 그린 결과이고, <<fig-raster_line_closeup>>는 이 직선을 확대한 모습입니다.
 
 [[fig-raster_line]]
+[caption="그림 6-1. "]
 .직선
 image::raster-01.png[직선]
 
 [[fig-raster_line_closeup]]
+[caption="그림 6-2. "]
 .직선을 확대한 모습
 image::raster-01b.png[직선을 확대한 모습]
 
 직선이 계단처럼 울퉁불퉁하게 보입니다. 픽셀은 정수 좌표에만 찍을 수 있는 반면 수학적 직선은 너비가 0이기 때문입니다. 우리가 그린 것은 latexmath:[(-200, -100)-(240, 120)] 사이의 이상적인 직선을 양자화하여 근사한 결과입니다. 직선을 더 매끄럽게 근사하는 기법들도 존재합니다(흥미로운 탐구 주제를 찾고 계신다면 MSAA, FXAA, SSAA, TAA 등을 살펴보시기 바랍니다). 하지만 여기서는 두 가지 이유로 다루지 않습니다. 첫째, 속도가 느려집니다. 둘째, 우리의 목표는 예쁜 직선을 그리는 것이 아니라 3D 장면을 렌더링하기 위한 기본 알고리즘을 만드는 것이기 때문입니다.
 
-이번에는 다른 직선 latexmath:[(-50, -200)-(60, 240)]을 그려 봅시다. <<fig-another_line>>이 결과이고, <<fig-another_line_closeup>>은 이를 확대한 모습입니다.
+이번에는 다른 직선 latexmath:[(-50, -200)-(60, 240)]을 그려 봅시다. <<fig-another_line>>이 결과이고, <<fig-another_line_closeup>>는 이를 확대한 모습입니다.
 
 [[fig-another_line]]
+[caption="그림 6-3. "]
 .기울기가 더 가파른 또 다른 직선
 image::raster-01c.png[기울기가 더 가파른 또 다른 직선]
 
 [[fig-another_line_closeup]]
+[caption="그림 6-4. "]
 .두 번째 직선을 확대한 모습
 image::raster-01d.png[두 번째 직선을 확대한 모습]
 
@@ -250,6 +254,7 @@ DrawLine(P0, P1, color) {
 <<lst-draw_line_both_cases>>은 모든 경우를 처리하는 ``DrawLine`` 함수입니다.
 
 [[lst-draw_line_both_cases]]
+[caption="코드 6-1. "]
 .모든 경우를 처리하는 ``DrawLine`` 함수
 [source]
 ----
@@ -334,6 +339,7 @@ Interpolate (i0, d0, i1, d1) {
 이제 ``Interpolate``를 사용해 ``DrawLine``을 다시 작성할 수 있습니다.
 
 [[lst-draw_line_interpolate]]
+[caption="코드 6-2. "]
 .``Interpolate``를 사용하는 ``DrawLine`` 함수
 [source]
 ----
@@ -365,6 +371,7 @@ DrawLine(P0, P1, color) {
 이 ``DrawLine`` 함수는 모든 경우를 올바르게 처리합니다(<<fig-line-drawing-all-cases>>).
 
 [[fig-line-drawing-all-cases]]
+[caption="그림 6-5. "]
 .리팩터링한 알고리즘은 모든 경우를 올바르게 처리합니다.
 image::raster-02.png[리팩터링한 알고리즘은 모든 경우를 올바르게 처리합니다.]
 

@@ -12,6 +12,7 @@ ifndef::imagesdir[:imagesdir: images]
 우리가 그리려는 대상을 좀 더 엄밀하게 정의해 봅시다. 이를 위해 각 정점에 실수 값 latexmath:[h]를 부여하고, 이 값이 해당 정점에서의 색상 세기를 나타낸다고 정하겠습니다. latexmath:[h]는 latexmath:[[0.0, 1.0\]] 범위의 값을 가지며, latexmath:[0.0]은 가장 어두운 명암(즉, 검은색)을, latexmath:[1.0]은 가장 밝은 명암(흰색이 아니라 **원래 색상**입니다!)을 나타냅니다.
 
 [[fig-shaded_triangle]]
+[caption="그림 8-1. "]
 .셰이딩된 삼각형
 image::raster-04.png[셰이딩된 삼각형]
 
@@ -28,6 +29,7 @@ image::raster-04.png[셰이딩된 삼각형]
 좀 더 형식적으로 표현하자면, 각 점 latexmath:[P]에 세기 값 latexmath:[h]를 대응시키는 함수 latexmath:[h = f(P)]가 있고, 우리는 latexmath:[A]와 latexmath:[B]에서의 함숫값인 latexmath:[h(A) = h_A]와 latexmath:[h(B) = h_B]를 알고 있습니다. 그리고 이 함수가 매끄럽기를 바랍니다. latexmath:[h = f(P)]에 대해 그 외에 아는 정보가 없으므로, 알고 있는 조건과 모순되지 않는 함수라면 무엇이든 선택할 수 있습니다. 가장 좋은 선택은 선형 함수입니다(<<fig-linear_function>>).
 
 [[fig-linear_function]]
+[caption="그림 8-2. "]
 .latexmath:[h(A)]와 latexmath:[h(B)]에 대해 알려진 조건에 부합하는 선형 함수 latexmath:[h(P)]
 image::r11-linear-function.png[h(A)와 h(B)에 대해 알려진 조건에 부합하는 선형 함수 h(P)]
 
@@ -108,6 +110,7 @@ h_segment = Interpolate(x_left[y - y0], h_left[y - y0],
 이제 각 픽셀의 색상을 계산해서 칠하기만 하면 끝입니다! <<lst-draw_shaded_triangle>>은 ``DrawShadedTriangle``의 전체 의사코드입니다.
 
 [[lst-draw_shaded_triangle]]
+[caption="코드 8-1. "]
 .셰이딩된 삼각형을 그리는 함수
 [source]
 ----

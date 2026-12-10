@@ -71,7 +71,7 @@
 | specular exponent / shininess | 경면 지수 / 광택도 | 첫 등장 시 `경면 지수(specular exponent)` |
 | matte / shiny | 무광 / 유광 | |
 | shadow | 그림자 | |
-| shadow acne / self-intersection | 자기 교차(self-intersection) | 부동소수점 오차 설명 시 `앱실론(epsilon)`과 함께 명확히 설명 |
+| shadow acne / self-intersection | 자기 교차(self-intersection) | 부동소수점 오차 설명 시 `엡실론(epsilon)`과 함께 명확히 설명 |
 | reflection / reflective | 반사 / 반사성 | |
 | recursion depth | 재귀 깊이 | |
 | transparency / refraction | 투명도 / 굴절 | |
@@ -139,6 +139,7 @@
 | shadow mapping | 섀도 매핑 | |
 | GPU / shader | GPU / 셰이더 | |
 | vector / scalar | 벡터 / 스칼라 | |
+| scalar multiplication | 스칼라 배 | |
 | magnitude / length | 크기 / 길이 | |
 | unit vector / normalize | 단위 벡터 / 정규화하다 | |
 | dot product | 내적 | 첫 등장 시 `내적(dot product)` |
@@ -211,9 +212,10 @@
 ### 4.3 의사코드 블록 (`[source]`)
 
 - 원서의 의사코드는 특정 언어에 종속되지 않은 언어 중립적 의사코드입니다. `[source]` 블록을 사용합니다.
-- 원본에 `<figcaption class="code_caption">`이 있는 경우 블록 제목(`.제목`)과 앵커(`[[lst-...]]`)를 붙입니다. AsciiDoc이 자동으로 번호(`코드 1.` 등)를 붙이므로 제목 문자열 앞에 `Listing 2-1:`이나 `코드 2-1:`을 **직접 쓰지 마세요**.
+- 원본에 `<figcaption class="code_caption">`이 있는 경우 앵커(`[[lst-...]]`), 장별 번호 캡션(`[caption="코드 N-k. "]`), 블록 제목(`.제목`)을 붙입니다. 제목 문자열 앞에 `Listing 2-1:`이나 `코드 2-1:`을 **직접 쓰지 말고** `[caption="코드 N-k. "]` 속성을 사용합니다.
   ```asciidoc
   [[lst-raytrace-pseudo]]
+  [caption="코드 2-1. "]
   .레이트레이싱 알고리즘의 개략적인 흐름
   [source]
   ----
@@ -234,9 +236,10 @@
 - 모든 이미지는 `images/` 디렉터리에 다운로드되어 있으며, `index.adoc`에 `:imagesdir: images`가 설정되어 있습니다.
 - 따라서 `image::` 지시자에는 디렉터리 경로 없이 **파일명만** 적습니다.
 - 원본 `<img id="fig:...">`의 ID는 콜론을 하이픈으로 바꾼 `[[fig-...]]` 앵커로 선언합니다.
-- `.캡션`에는 `Figure 2-1:`이나 `그림 2-1:` 같은 번호 접두사를 **직접 쓰지 마세요** (`:figure-caption: 그림`이 자동으로 번호를 붙입니다).
+- `.캡션`에는 `Figure 2-1:`이나 `그림 2-1:` 같은 번호 접두사를 **직접 쓰지 말고**, 원서의 장별 번호에 맞춰 `[caption="그림 N-k. "]` 속성을 선언합니다(헌사 등 번호가 없는 사진에는 `[caption=""]` 사용).
   ```asciidoc
   [[fig-camera-orientation]]
+  [caption="그림 2-3. "]
   .카메라의 위치와 방향
   image::03-camera-orientation.png[카메라의 위치와 방향]
   ```
@@ -255,9 +258,10 @@
 
 ### 4.6 표(Table)와 정의 목록(Definition List)
 
-- **표**: AsciiDoc 표준 표 문법을 사용하며, 원본에 `<caption>`이 있으면 `.표 제목`과 `[[tbl-...]]` 앵커를 붙입니다(`Table 2-1:` 접두사는 생략).
+- **표**: AsciiDoc 표준 표 문법을 사용하며, 원본에 `<caption>`이 있으면 앵커(`[[tbl-...]]`), 장별 번호 캡션(`[caption="표 N-k. "]`), `.표 제목`을 붙입니다(`Table 2-1:` 접두사는 생략).
   ```asciidoc
   [[tbl-parameter-space]]
+  [caption="표 2-1. "]
   .매개변수 공간의 구간 분류
   [cols="1,2"]
   |===
@@ -274,9 +278,9 @@
 
 ### 4.7 교차 참조 (Cross-References)
 
-- 다른 장 참조: `<<ch-01-common-concepts>>`, `<<app-linear-algebra>>` (표시 텍스트를 지정할 때는 `<<ch-01-common-concepts, 1장(기초 개념)>>` 또는 `<<ch-01-common-concepts>>`).
+- 다른 장·부록 참조: `<<ch-01-common-concepts, 1장(기초 개념)>>`, `<<app-linear-algebra, 부록 A(선형대수)>>` 형식으로 통일합니다.
 - 그림/표/코드 참조: `<<fig-swiss-landscape>>`, `<<lst-raytrace-pseudo>>`, `<<tbl-parameter-space>>`.
-- `index.adoc`에 `:xrefstyle: short`가 설정되어 있어 `<<fig-swiss-landscape>>`가 자동으로 `그림 N` 형태로 렌더링됩니다.
+- `index.adoc`에 `:xrefstyle: short`가 설정되어 있어 `[caption="그림 N-k. "]` / `[caption="코드 N-k. "]` / `[caption="표 N-k. "]`가 붙은 블록을 참조하면 자동으로 `그림 N-k`, `코드 N-k`, `표 N-k` 형태로 렌더링됩니다. 참조 바로 뒤에 붙는 한국어 조사(은/는, 이/가, 을/를, 과/와)는 끝자리 숫자의 받침 유무에 맞춥니다.
 
 ### 4.8 한국어 AsciiDoc 주의사항 (필독!)
 

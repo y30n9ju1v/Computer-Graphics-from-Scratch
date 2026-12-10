@@ -21,6 +21,7 @@ DrawWireframeTriangle (P0, P1, P2, color) {
 이런 윤곽선은 철사로 만든 삼각형처럼 보인다고 해서 __와이어프레임__(wireframe)이라고 부릅니다(<<fig-triangle_wireframe>>).
 
 [[fig-triangle_wireframe]]
+[caption="그림 7-1. "]
 .정점이 (-200, -250), (200, 50), (20, 250)인 와이어프레임 삼각형
 image::raster-03.png[정점이 (-200, -250), (200, 50), (20, 250)인 와이어프레임 삼각형]
 
@@ -28,9 +29,10 @@ image::raster-03.png[정점이 (-200, -250), (200, 50), (20, 250)인 와이어�
 
 === 채워진 삼각형 그리기
 
-삼각형을 원하는 색상으로 채워서 그려 봅시다. 컴퓨터 그래픽스에서는 늘 그렇듯 이 문제에도 여러 가지 접근법이 존재합니다. 여기서는 채워진 삼각형을 **한데 모였을 때 삼각형 모양을 이루는 수평 선분들의 집합**으로 생각해서 그리는 방식을 사용합니다. <<fig-filled_triangle_segments>>은 개별 수평 선분이 눈에 보인다고 가정했을 때 삼각형이 어떤 모습일지를 보여 줍니다.
+삼각형을 원하는 색상으로 채워서 그려 봅시다. 컴퓨터 그래픽스에서는 늘 그렇듯 이 문제에도 여러 가지 접근법이 존재합니다. 여기서는 채워진 삼각형을 **한데 모였을 때 삼각형 모양을 이루는 수평 선분들의 집합**으로 생각해서 그리는 방식을 사용합니다. <<fig-filled_triangle_segments>>는 개별 수평 선분이 눈에 보인다고 가정했을 때 삼각형이 어떤 모습일지를 보여 줍니다.
 
 [[fig-filled_triangle_segments]]
+[caption="그림 7-2. "]
 .수평 선분을 사용해 채워진 삼각형 그리기
 image::triangle-horizontal-segments.png[수평 선분을 사용해 채워진 삼각형 그리기]
 
@@ -94,6 +96,7 @@ if x02[m] < x012[m] {
 <<lst-draw_filled_triangle>>은 완성된 ``DrawFilledTriangle`` 함수입니다.
 
 [[lst-draw_filled_triangle]]
+[caption="코드 7-1. "]
 .채워진 삼각형을 그리는 함수
 [source]
 ----
@@ -136,6 +139,7 @@ DrawFilledTriangle (P0, P1, P2, color) {
 <<fig-filled_triangle_with_edges>>은 그 결과를 보여 줍니다. 결과를 검증하기 위해 같은 좌표에 서로 다른 색상으로 ``DrawFilledTriangle``을 호출한 뒤 ``DrawWireframeTriangle``을 호출했습니다. 가능할 때마다 이렇게 결과를 직접 검증해 보는 습관을 들이십시오. 코드의 버그를 찾아내는 데 매우 효과적인 방법입니다!
 
 [[fig-filled_triangle_with_edges]]
+[caption="그림 7-3. "]
 .검증용 와이어프레임 변을 함께 그린 채워진 삼각형
 image::raster-03b.png[검증용 와이어프레임 변을 함께 그린 채워진 삼각형]
 

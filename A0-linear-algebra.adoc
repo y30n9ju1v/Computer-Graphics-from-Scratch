@@ -16,9 +16,10 @@ __점__(point)은 좌표계 안의 한 위치를 나타냅니다.
 
 점을 이루는 각각의 수를 __좌표__(coordinate)라고 하며, 좌표의 개수를 점의 __차원__(dimension)이라고 합니다. 좌표가 두 개인 점은 2차원, 즉 2D라고 부릅니다.
 
-수의 순서는 중요합니다. latexmath:[(4, 3)]은 latexmath:[(3, 4)]와 같지 않습니다. 관례적으로 2D에서는 좌표를 latexmath:[x], latexmath:[y]로, 3D에서는 latexmath:[x], latexmath:[y], latexmath:[z]로 부릅니다. 따라서 점 latexmath:[(4, 3)]의 latexmath:[x] 좌표는 latexmath:[4], latexmath:[y] 좌표는 latexmath:[3]입니다. <<fig-aa-points>>는 좌표가 latexmath:[(4, 3)]인 2D 점 latexmath:[P]를 보여 줍니다.
+수의 순서는 중요합니다. latexmath:[(4, 3)]은 latexmath:[(3, 4)]와 같지 않습니다. 관례적으로 2D에서는 좌표를 latexmath:[x], latexmath:[y]로, 3D에서는 latexmath:[x], latexmath:[y], latexmath:[z]로 부릅니다. 따라서 점 latexmath:[(4, 3)]의 latexmath:[x] 좌표는 latexmath:[4], latexmath:[y] 좌표는 latexmath:[3]입니다. <<fig-aa-points>>은 좌표가 latexmath:[(4, 3)]인 2D 점 latexmath:[P]를 보여 줍니다.
 
 [[fig-aa-points]]
+[caption="그림 A-1. "]
 .2D 점 latexmath:[P]의 좌표는 latexmath:[(4, 3)]입니다.
 image::aa-points.png[좌표가 (4, 3)인 2D 점 P]
 
@@ -33,6 +34,7 @@ __벡터__(vector)는 두 점 사이의 차이를 나타냅니다. 직관적으�
 벡터 역시 괄호 안에 나열한 수들로 표기하고 대문자로 가리킵니다. 점과 표기법이 같기 때문에, 점이 아니라 벡터임을 구분할 수 있도록 대문자 위에 작은 화살표를 붙입니다. 예를 들어 latexmath:[(2, 1)]은 벡터이며 이를 latexmath:[\vec{A}]라고 부를 수 있습니다. <<fig-aa-vectors>>는 서로 같은 두 벡터 latexmath:[\vec{A}]와 latexmath:[\vec{B}]를 보여 줍니다.
 
 [[fig-aa-vectors]]
+[caption="그림 A-2. "]
 .벡터 latexmath:[\vec{\mathsf{A}}]와 latexmath:[\vec{\mathsf{B}}]는 서로 같습니다. 벡터는 위치를 갖지 않습니다.
 image::aa-vectors.png[서로 같은 두 벡터 A와 B]
 
@@ -68,9 +70,10 @@ image::aa-vectors.png[서로 같은 두 벡터 A와 B]
 \vec{V} = P - Q
 ++++
 
-이 경우 <<fig-aa-point-diff>>처럼 latexmath:[\vec{V}]를 latexmath:[Q]에서 latexmath:[P]로 '향하는' 벡터로 생각할 수 있습니다.
+이 경우 <<fig-aa-point-diff>>처럼 latexmath:[\vec{V}]를 latexmath:[Q]에서 latexmath:[P]로 "향하는" 벡터로 생각할 수 있습니다.
 
 [[fig-aa-point-diff]]
+[caption="그림 A-3. "]
 .벡터 latexmath:[\vec{\mathsf{V}}]는 점 latexmath:[P]와 latexmath:[Q]의 차이입니다.
 image::aa-point-diff.png[두 점 P와 Q의 차이인 벡터 V]
 
@@ -127,14 +130,16 @@ Q + \vec{V} = P
 즉, 점에 벡터를 더하면 새로운 점을 얻을 수 있습니다. 이는 직관적으로나 기하학적으로나 매우 자연스럽습니다. 출발 위치(점)에서 특정 변위(벡터)만큼 이동하면 새로운 위치(또 다른 점)에 도착하기 때문입니다. <<fig-aa-point-plus-vector>>가 그 예입니다.
 
 [[fig-aa-point-plus-vector]]
+[caption="그림 A-4. "]
 .latexmath:[Q]에 latexmath:[\vec{\mathsf{V}}]를 더하면 latexmath:[P]가 됩니다.
 image::aa-point-plus-vector.png[점 Q에 벡터 V를 더해 점 P를 얻는 그림]
 
 ==== 벡터의 덧셈
 
-두 벡터를 서로 더할 수도 있습니다. 기하학적으로는 <<fig-aa-vector-plus-vector>>처럼 한 벡터의 끝 '뒤에' 다른 벡터를 이어 붙이는 모습을 떠올리면 됩니다.
+두 벡터를 서로 더할 수도 있습니다. 기하학적으로는 <<fig-aa-vector-plus-vector>>처럼 한 벡터의 끝 "뒤에" 다른 벡터를 이어 붙이는 모습을 떠올리면 됩니다.
 
 [[fig-aa-vector-plus-vector]]
+[caption="그림 A-5. "]
 .두 벡터의 덧셈. 덧셈은 교환 법칙이 성립합니다. 벡터는 위치를 갖지 않는다는 점을 기억하십시오.
 image::aa-vector-plus-vector.png[두 벡터의 덧셈과 교환 법칙]
 
@@ -149,9 +154,10 @@ image::aa-vector-plus-vector.png[두 벡터의 덧셈과 교환 법칙]
 
 ==== 벡터와 수의 곱셈
 
-벡터에 수를 곱할 수 있습니다. 이를 __스칼라 배__(scalar product)라고 합니다. <<fig-aa-vector-scaling>>처럼 벡터의 길이를 줄이거나 늘리는 효과가 있습니다.
+벡터에 수를 곱할 수 있습니다. 이를 __스칼라 배__(scalar multiplication)라고 합니다. <<fig-aa-vector-scaling>>처럼 벡터의 길이를 줄이거나 늘리는 효과가 있습니다.
 
 [[fig-aa-vector-scaling]]
+[caption="그림 A-6. "]
 .벡터와 수의 곱셈
 image::aa-vector-scaling.png[벡터에 스칼라를 곱한 결과]
 
@@ -227,6 +233,7 @@ k \cdot \vec{V} = k \cdot (V_x, V_y, V_z) = (k \cdot V_x, k \cdot V_y, k \cdot V
 두 벡터의 외적은 두 벡터 모두에 수직인 벡터입니다. 이 책에서는 <<fig-aa-vector-cross-product>>처럼 3D 벡터에 대해서만 외적을 사용합니다.
 
 [[fig-aa-vector-cross-product]]
+[caption="그림 A-7. "]
 .두 벡터의 외적은 두 벡터 모두에 수직인 벡터입니다.
 image::aa-vector-cross-product.png[두 벡터의 외적]
 

@@ -12,10 +12,11 @@ ifndef::imagesdir[:imagesdir: images]
 입체 물체를 진짜 입체처럼 보이게 만들기 위해 가장 먼저 떠오르는 아이디어는 <<ch-07-filled-triangles, 7장(채워진 삼각형)>>에서 만든 ``DrawFilledTriangle`` 함수를 이용해 물체의 각 삼각형을 임의의 색으로 칠하는 것입니다(<<fig-raster_10>>).
 
 [[fig-raster_10]]
+[caption="그림 12-1. "]
 .``DrawWireframeTriangle`` 대신 ``DrawFilledTriangle``을 사용해도 기대한 결과가 나오지 않습니다.
 image::raster-10a.png[DrawFilledTriangle을 그대로 적용한 결과]
 
-<<fig-raster_10>>의 도형들은 영 정육면체처럼 보이지 않습니다. 자세히 들여다보면 무엇이 문제인지 알 수 있습니다. 정육면체의 뒷면 일부가 앞면 위에 덮어 그려진 것입니다! 이는 삼각형들 사이의 공간적 관계를 전혀 고려하지 않은 채 2D 삼각형들을 "임의의 순서"로—정확히는 모델의 ``Triangles`` 목록에 정의된 순서 그대로—캔버스에 무작정 그렸기 때문입니다.
+<<fig-raster_10>>의 도형들은 영 정육면체처럼 보이지 않습니다. 자세히 들여다보면 무엇이 문제인지 알 수 있습니다. 정육면체의 뒷면 일부가 앞면 위에 덮어 그려진 것입니다! 이는 삼각형들 사이의 공간적 관계를 전혀 고려하지 않은 채 2D 삼각형들을 "임의의 순서"(정확히는 모델의 ``Triangles`` 목록에 정의된 순서 그대로)로 캔버스에 무작정 그렸기 때문입니다.
 
 모델 정의로 돌아가서 삼각형의 순서를 바꾸면 이 문제가 해결되지 않을까 싶을 수도 있습니다. 하지만 장면에 latexmath:[180^\circ] 회전된 또 다른 정육면체 인스턴스가 하나 더 있다면 똑같은 문제가 다시 발생합니다. 요컨대 모든 인스턴스와 카메라 방향에 대해 항상 통하는 단 하나의 "올바른" 삼각형 순서는 존재하지 않습니다. 어떻게 해야 할까요?
 
@@ -34,6 +35,7 @@ image::raster-10a.png[DrawFilledTriangle을 그대로 적용한 결과]
 셋째, 설령 이런 한계들을 감수하더라도 올바른 삼각형 순서 자체가 __아예 존재하지 않는__ 경우가 있습니다. <<fig-impossible_sort>>의 상황을 보십시오. 이 삼각형들은 어떻게 정렬해도 올바른 결과를 만들어 낼 수 __없습니다__.
 
 [[fig-impossible_sort]]
+[caption="그림 12-2. "]
 .이 삼각형들은 "뒤에서 앞으로" 정렬할 방법이 전혀 없습니다.
 image::r15-impossible-sort.png[뒤에서 앞으로 정렬할 수 없는 삼각형 배치]
 
@@ -44,12 +46,13 @@ image::r15-impossible-sort.png[뒤에서 앞으로 정렬할 수 없는 삼각�
 캔버스의 각 픽셀에는 "올바른" 색을 칠하고 싶습니다. 여기서 "올바른" 색이란 카메라에 가장 가까운 물체의 색을 말합니다. <<fig-depth>>에서는 latexmath:[P_1]의 색이 바로 그 색입니다.
 
 [[fig-depth]]
+[caption="그림 12-3. "]
 .latexmath:[P_1]과 latexmath:[P_2]는 모두 캔버스의 같은 점 latexmath:[P\,']으로 투영됩니다. latexmath:[P_1]이 latexmath:[P_2]보다 카메라에 더 가까우므로, latexmath:[P\,']에는 latexmath:[P_1]의 색을 칠해야 합니다.
 image::r15-depth.png[같은 픽셀로 투영되는 두 점 P1과 P2]
 
 렌더링 도중 어느 시점에서나 캔버스의 각 픽셀은 장면 속 한 점을 나타냅니다(아무것도 그리기 전에는 무한히 멀리 떨어진 점을 나타냅니다). 이제 캔버스의 각 픽셀마다 현재 그 픽셀이 나타내고 있는 점의 latexmath:[Z] 좌표를 함께 기록해 둔다고 가정해 봅시다. 어떤 물체의 색으로 픽셀을 칠할지 결정할 때, 새로 칠하려는 점의 latexmath:[Z] 좌표가 이미 그 자리에 기록된 점의 latexmath:[Z] 좌표보다 작을 때에만 픽셀을 칠합니다. 이렇게 하면 장면의 한 점을 나타내는 픽셀이 카메라에서 더 멀리 떨어진 점의 색으로 덮어씌워지는 일이 절대 일어나지 않습니다.
 
-<<fig-depth>>로 다시 돌아가 봅시다. 모델에 정의된 삼각형 순서 때문에 latexmath:[P_2]를 먼저, latexmath:[P_1]을 나중에 그리게 되었다고 합시다. latexmath:[P_2]를 그릴 때 픽셀은 빨간색으로 칠해지고, 그 픽셀의 latexmath:[Z] 값은 latexmath:[Z_{P_2}]가 됩니다. 이어서 latexmath:[P_1]을 그리려 할 때 latexmath:[Z_{P_2} > Z_{P_1}]이므로 픽셀을 파란색으로 칠하게 되고, 올바른 결과를 얻습니다.
+<<fig-depth>>으로 다시 돌아가 봅시다. 모델에 정의된 삼각형 순서 때문에 latexmath:[P_2]를 먼저, latexmath:[P_1]을 나중에 그리게 되었다고 합시다. latexmath:[P_2]를 그릴 때 픽셀은 빨간색으로 칠해지고, 그 픽셀의 latexmath:[Z] 값은 latexmath:[Z_{P_2}]가 됩니다. 이어서 latexmath:[P_1]을 그리려 할 때 latexmath:[Z_{P_2} > Z_{P_1}]이므로 픽셀을 파란색으로 칠하게 되고, 올바른 결과를 얻습니다.
 
 사실 이 경우에는 점들이 우연히 알맞은 순서로 들어왔기 때문에 latexmath:[Z] 값을 따지지 않았더라도 올바른 결과가 나왔을 것입니다. 그렇다면 latexmath:[P_1]을 먼저, latexmath:[P_2]를 나중에 그리는 경우는 어떨까요? 먼저 픽셀을 파란색으로 칠하고 latexmath:[Z_{P_1}]을 저장합니다. 그다음 latexmath:[P_2]를 그리려 할 때 latexmath:[Z_{P_2} > Z_{P_1}]임을 확인하므로 픽셀을 칠하지 __않습니다__. 칠해 버리면 latexmath:[P_1]이 더 멀리 있는 latexmath:[P_2]에 가려지기 때문입니다! 결과적으로 픽셀은 여전히 파란색으로 남아 올바른 결과를 얻게 됩니다.
 
@@ -73,6 +76,7 @@ if (z < depth_buffer[x][y]) {
 이제 결과가 훨씬 좋아졌습니다. <<fig-raster_10b>>를 확인해 보십시오.
 
 [[fig-raster_10b]]
+[caption="그림 12-4. "]
 .이제 삼각형의 순서와 상관없이 정육면체가 제대로 정육면체처럼 보입니다.
 image::raster-10b.png[깊이 버퍼링을 적용한 정육면체 렌더링 결과]
 
@@ -85,21 +89,24 @@ image::raster-10b.png[깊이 버퍼링을 적용한 정육면체 렌더링 결�
 
 결과가 훨씬 나아졌지만, 사실 방금 우리가 한 방식에는 미묘한 오류가 숨어 있습니다. 정점에서의 latexmath:[Z] 값은 정확하지만(애초에 데이터에서 온 값이므로), 나머지 픽셀들에 대해 선형 보간으로 구한 latexmath:[Z] 값은 대부분의 경우 틀린 값입니다. 지금 당장은 눈에 띄는 차이가 보이지 않을 수도 있지만, 나중에 가면 분명히 문제를 일으킵니다.
 
-이 값이 어떻게 틀리는지 확인하기 위해, latexmath:[A(-1, 0, 2)]에서 latexmath:[B(1, 0, 10)]으로 이어지는 선분과 그 중점 latexmath:[M(0, 0, 6)]이라는 간단한 예를 생각해 봅시다. latexmath:[M]은 latexmath:[AB]의 중점이므로 latexmath:[M_z = (A_z + B_z) / 2 = 6]임을 확실히 알 수 있습니다. <<fig-linear_z_1>>은 이 선분을 보여 줍니다.
+이 값이 어떻게 틀리는지 확인하기 위해, latexmath:[A(-1, 0, 2)]에서 latexmath:[B(1, 0, 10)]으로 이어지는 선분과 그 중점 latexmath:[M(0, 0, 6)]이라는 간단한 예를 생각해 봅시다. latexmath:[M]은 latexmath:[AB]의 중점이므로 latexmath:[M_z = (A_z + B_z) / 2 = 6]임을 확실히 알 수 있습니다. <<fig-linear_z_1>>는 이 선분을 보여 줍니다.
 
 [[fig-linear_z_1]]
+[caption="그림 12-5. "]
 .선분 latexmath:[AB]와 그 중점 latexmath:[M]
 image::r15-linear-z-1.png[선분 AB와 중점 M]
 
-이제 latexmath:[d = 1]로 두고 이 점들의 투영을 계산해 봅시다. 원근 투영 방정식을 적용하면 latexmath:[A\,'_x = A_x / A_z = -1 / 2 = -0.5]가 됩니다. 마찬가지로 latexmath:[B\,'_x = 0.1], latexmath:[M\,'_x = 0]을 얻습니다. <<fig-linear_z_2>>는 투영된 점들을 보여 줍니다.
+이제 latexmath:[d = 1]로 두고 이 점들의 투영을 계산해 봅시다. 원근 투영 방정식을 적용하면 latexmath:[A\,'_x = A_x / A_z = -1 / 2 = -0.5]가 됩니다. 마찬가지로 latexmath:[B\,'_x = 0.1], latexmath:[M\,'_x = 0]을 얻습니다. <<fig-linear_z_2>>은 투영된 점들을 보여 줍니다.
 
 [[fig-linear_z_2]]
+[caption="그림 12-6. "]
 .투영 평면에 투영된 점 latexmath:[A], latexmath:[B], latexmath:[M]
 image::r15-linear-z-2.png[투영 평면에 투영된 점 A, B, M]
 
-latexmath:[A\,'B\,']은 뷰포트 위의 수평 선분이며, 우리는 latexmath:[A_z]와 latexmath:[B_z]의 값을 알고 있습니다. 이제 선형 보간을 사용해 latexmath:[M_z]를 계산하면 어떻게 되는지 살펴봅시다. 이때 가정하는 일차함수는 <<fig-linear_z>>와 같습니다.
+latexmath:[A\,'B\,']은 뷰포트 위의 수평 선분이며, 우리는 latexmath:[A_z]와 latexmath:[B_z]의 값을 알고 있습니다. 이제 선형 보간을 사용해 latexmath:[M_z]를 계산하면 어떻게 되는지 살펴봅시다. 이때 가정하는 일차함수는 <<fig-linear_z>>과 같습니다.
 
 [[fig-linear_z]]
+[caption="그림 12-7. "]
 .latexmath:[A\,'_x]와 latexmath:[B\,'_x]에서의 latexmath:[A_z], latexmath:[B_z] 값이 일차함수 latexmath:[z = f(x')]을 정의합니다.
 image::r15-linear-z.png[일차함수 z = f(x') 그래프]
 
@@ -248,18 +255,21 @@ M_z = {1 \over M_{1 \over z}} = {1 \over 0.166666} = 6
 지금까지 우리는 __앞면(전면, front face)__과 __뒷면(후면, back face)__이라는 말을 비공식적으로 사용해 왔습니다. 모든 삼각형에는 서로 구분되는 두 면이 있고, 한 삼각형의 양면을 동시에 보는 것은 불가능하다고 상상해 봅시다. 두 면을 구별하기 위해 각 삼각형 표면에 수직인 가상의 화살표를 하나씩 꽂아 둡니다. 그리고 정육면체에서 모든 화살표가 바깥쪽을 향하도록 배치합니다(<<fig-cube_normals>>).
 
 [[fig-cube_normals]]
+[caption="그림 12-8. "]
 .위에서 내려다본 정육면체. 각 삼각형의 화살표가 모두 바깥쪽을 향하고 있습니다.
 image::r15-cube-normals.png[정육면체 각 면의 바깥쪽을 향하는 법선 화살표]
 
 이 화살표가 카메라 쪽을 향하는지, 카메라에서 멀어지는 쪽을 향하는지에 따라 각 삼각형을 "전면" 또는 "후면"으로 분류할 수 있습니다. 좀 더 엄밀히 말하면, 시선 벡터와 이 화살표(사실 삼각형의 법선 벡터입니다)가 이루는 각도가 latexmath:[90^\circ]보다 작으면 전면이고, 그렇지 않으면 후면입니다(<<fig-culling>>).
 
 [[fig-culling]]
+[caption="그림 12-9. "]
 .시선 벡터와 삼각형 법선 벡터 사이의 각도를 이용해 삼각형을 전면 또는 후면으로 분류할 수 있습니다.
 image::r15-culling.png[시선 벡터와 법선 벡터의 각도에 따른 전면과 후면 분류]
 
 여기서 3D 모델에 한 가지 제약 조건을 두어야 합니다. 모델이 __닫혀(closed)__ 있어야 한다는 조건입니다. "닫혀 있다"는 개념의 엄밀한 정의는 꽤 복잡하지만, 다행히 직관적인 이해만으로 충분합니다. 지금까지 다룬 정육면체는 닫힌 물체여서 바깥쪽 표면만 볼 수 있습니다. 만약 정육면체에서 한 면을 떼어 내면 안쪽을 들여다볼 수 있게 되므로 더 이상 닫힌 물체가 아닙니다. 그렇다고 구멍이나 오목한 부분이 있는 물체를 만들 수 없다는 뜻은 아닙니다. 얇은 "벽"을 두어 모델링하면 됩니다. <<fig-closed-objects>>에서 몇 가지 예를 확인해 보십시오.
 
 [[fig-closed-objects]]
+[caption="그림 12-10. "]
 .열린 물체와 닫힌 물체의 예
 image::r15-closed-objects.png[열린 물체와 닫힌 물체의 예]
 
@@ -268,13 +278,14 @@ image::r15-closed-objects.png[열린 물체와 닫힌 물체의 예]
 모든 후면을 버린다(cull)는 뜻에서 이 알고리즘을 __후면 컬링(backface culling)__이라고 부릅니다. 렌더링 시간을 절반 가까이 줄여 주는 알고리즘치고는 의사코드가 놀라울 정도로 간단합니다(<<lst-bfc_pseudocode>>)!
 
 [[lst-bfc_pseudocode]]
+[caption="코드 12-1. "]
 .후면 컬링 알고리즘
 [source]
 ----
 CullBackFaces(object, camera) {
   for T in object.triangles {
-    if T가 후면이면 {
-      object.triangles에서 T를 제거
+    if T is back-facing {
+      remove T from object.triangles
     }
   }
 }
