@@ -1,0 +1,386 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[ch-06-lines]]
+== 직선
+
+<<part-raytracing, 1부>>에서는 레이트레이싱을 깊이 탐구하며, 비교적 단순한 알고리즘과 수학만으로도 정확한 조명, 재질 특성, 그림자, 반사를 갖춘 테스트 장면을 렌더링하는 레이트레이서를 완성했습니다. 하지만 이런 단순함에는 대가가 따릅니다. 바로 **성능**입니다. 건축 시각화나 영화의 시각 효과처럼 실시간 렌더링이 필요 없는 분야에서는 괜찮지만, 비디오 게임 같은 분야에서는 턱없이 부족합니다.
+
+2부에서는 수학적 순수함보다 성능을 우선시하는 완전히 다른 계열의 알고리즘을 살펴보겠습니다.
+
+앞서 만든 레이트레이서는 카메라에서 출발해 뷰포트를 거쳐 장면을 탐색했습니다. 캔버스의 모든 픽셀마다 __"이 픽셀에서는 장면의 어떤 물체가 보이는가?"__라는 질문에 답하는 방식이었습니다. 이제는 어떤 면에서 정반대의 접근법을 따릅니다. 장면의 모든 물체마다 __"이 물체는 캔버스의 어느 부분에 보이는가?"__라는 질문에 답하는 것입니다.
+
+정확도를 어느 정도 타협하기만 하면, 이 새로운 질문에 레이트레이싱보다 훨씬 빠르게 답하는 알고리즘을 만들 수 있습니다. 그리고 나중에 이 빠른 알고리즘들을 활용해 레이트레이서에 필적하는 화질을 얻는 방법도 알아볼 것입니다.
+
+다시 밑바닥부터 시작해 봅시다. 너비 latexmath:[C_w], 높이 latexmath:[C_h]인 캔버스와 개별 픽셀의 색상을 지정하는 ``PutPixel()`` 함수만 주어졌다고 가정합니다. 캔버스에 그릴 수 있는 가장 단순한 요소, 즉 두 점 사이의 직선부터 그려 봅시다.
+
+=== 직선 표현하기
+
+캔버스 위에 두 점 latexmath:[P_0]과 latexmath:[P_1]이 있고, 각각의 좌표가 latexmath:[(x_0, y_0)]과 latexmath:[(x_1, y_1)]이라고 합시다. latexmath:[P_0]과 latexmath:[P_1]을 잇는 선분은 어떻게 그릴 수 있을까요?
+
+앞서 광선(ray)을 다룰 때처럼 직선도 매개변수 좌표로 표현해 봅시다(사실 광선은 3차원 공간의 직선이라고 볼 수 있습니다). 직선 위의 임의의 점 latexmath:[P]는 latexmath:[P_0]에서 출발해 latexmath:[P_0]에서 latexmath:[P_1]로 향하는 방향을 따라 일정 거리만큼 이동하면 얻을 수 있습니다.
+
+[stem]
+++++
+P = P_0 + t(P_1 - P_0)
+++++
+
+이 방정식을 각 좌표에 대한 두 개의 방정식으로 나눌 수 있습니다.
+
+[stem]
+++++
+x = x_0 + t\cdot(x_1 - x_0)
+++++
+
+[stem]
+++++
+y = y_0 + t\cdot(y_1 - y_0)
+++++
+
+첫 번째 방정식을 latexmath:[t]에 대해 풀어 봅시다.
+
+[stem]
+++++
+x = x_0 + t\cdot(x_1 - x_0)
+++++
+
+[stem]
+++++
+x - x_0 = t\cdot(x_1 - x_0)
+++++
+
+[stem]
+++++
+{{x - x_0} \over {x_1 - x_0}} = t
+++++
+
+이제 이 latexmath:[t]에 대한 식을 두 번째 방정식에 대입합니다.
+
+[stem]
+++++
+y = y_0 + t\cdot(y_1 - y_0)
+++++
+
+[stem]
+++++
+y = y_0 + {{x - x_0} \over {x_1 - x_0}} \cdot (y_1 - y_0)
+++++
+
+식을 조금 정리해 보면 다음과 같습니다.
+
+[stem]
+++++
+y = y_0 + (x - x_0) \cdot {{y_1 - y_0} \over {x_1 - x_0}}
+++++
+
+여기서 latexmath:[{{y_1 - y_0} \over {x_1 - x_0}}]은 선분의 양 끝점에만 의존하는 상수입니다. 이 상수를 latexmath:[a]라고 부르겠습니다. 그러면 위 방정식을 다음과 같이 다시 쓸 수 있습니다.
+
+[stem]
+++++
+y = y_0 + a\cdot(x - x_0)
+++++
+
+latexmath:[a]는 무엇을 의미할까요? 정의에 따라 latexmath:[x] 좌표가 1만큼 변할 때 latexmath:[y] 좌표가 얼마나 변하는지를 나타냅니다. 즉, 직선의 __기울기__(slope)를 뜻합니다.
+
+다시 방정식으로 돌아가 곱셈을 전개해 봅시다.
+
+[stem]
+++++
+y = y_0 + ax - ax_0
+++++
+
+상수항끼리 묶으면 다음과 같습니다.
+
+[stem]
+++++
+y = ax + (y_0 - ax_0)
+++++
+
+여기서도 latexmath:[(y_0 - ax_0)]은 선분의 양 끝점에만 의존하는 상수이므로 이를 latexmath:[b]라고 두겠습니다. 최종적으로 다음 식을 얻습니다.
+
+[stem]
+++++
+y = ax + b
+++++
+
+이것은 __거의__ 모든 직선을 표현할 수 있는 표준 일차함수의 형태입니다. 그런데 앞서 latexmath:[t]에 대해 풀 때 latexmath:[x_1 = x_0]인 경우를 고려하지 않고 양변을 latexmath:[x_1 - x_0]으로 나누었습니다. 0으로는 나눌 수 없으므로, 이 식으로는 latexmath:[x_1 = x_0]인 직선, 즉 수직선을 표현할 수 없습니다.
+
+우선 지금은 수직선을 잠시 무시하고, 나중에 이를 처리하는 방법을 알아보겠습니다.
+
+=== 직선 그리기
+
+이제 원하는 각 latexmath:[x] 값에 대응하는 latexmath:[y] 값을 구할 수 있게 되었습니다. 이렇게 얻은 순서쌍 latexmath:[(x, y)]는 직선의 방정식을 만족합니다.
+
+그럼 latexmath:[P_0]에서 latexmath:[P_1]까지 선분을 그리는 첫 번째 버전의 함수를 작성해 봅시다. ``x0``과 ``y0``은 각각 latexmath:[P_0]의 latexmath:[x], latexmath:[y] 좌표이고, ``x1``과 ``y1``은 latexmath:[P_1]의 좌표라고 합니다. latexmath:[x_0 < x_1]이라고 가정하면 latexmath:[x_0]부터 latexmath:[x_1]까지 순회하며 각 latexmath:[x]에 대한 latexmath:[y] 값을 계산하고 해당 좌표에 픽셀을 찍으면 됩니다.
+
+[source]
+----
+DrawLine(P0, P1, color) {
+    a = (y1 - y0) / (x1 - x0)
+    b = y0 - a * x0
+    for x = x0 to x1 {
+        y = a * x + b
+        canvas.PutPixel(x, y, color)
+    }
+}
+----
+
+여기서 나눗셈 연산자 ``/``는 정수 나눗셈이 아니라 실수 나눗셈을 수행해야 합니다. 이 맥락에서 latexmath:[x]와 latexmath:[y]는 캔버스 픽셀의 좌표를 나타내므로 정수이지만, 나눗셈 결과는 실수여야 합니다.
+
+또한 이 책에서 ``for`` 반복문은 범위의 마지막 값을 포함하는 것으로 간주합니다. C, pass:[C++], Java, JavaScript 등의 언어에서는 ``+for (x = x0; x <= x1; ++x)+``처럼 작성하는 것과 같습니다. 책 전체에서 이 규칙을 일관되게 사용합니다.
+
+위 함수는 방금 유도한 방정식을 그대로 옮긴 단순한 구현입니다. 잘 동작하기는 하지만, 더 빠르게 만들 수 있을까요?
+
+사실 우리는 임의의 latexmath:[x]에 대해 latexmath:[y]를 계산하는 것이 아닙니다. latexmath:[x]를 정수 단위로 1씩 증가시키면서 순서대로 계산하고 있습니다. 즉, latexmath:[y(x)]를 계산한 직후에 항상 latexmath:[y(x+1)]을 계산합니다.
+
+[stem]
+++++
+y(x) = ax + b
+++++
+
+[stem]
+++++
+y(x+1) = a\cdot(x+1) + b
+++++
+
+두 번째 식을 조금 변형해 봅시다.
+
+[stem]
+++++
+y(x+1) = ax + a + b
+++++
+
+[stem]
+++++
+y(x+1) = (ax + b) + a
+++++
+
+[stem]
+++++
+y(x+1) = y(x) + a
+++++
+
+전혀 놀라운 결과가 아닙니다. 애초에 기울기 latexmath:[a]가 latexmath:[x]가 1 증가할 때 latexmath:[y]가 변하는 양을 뜻하는데, 우리가 지금 정확히 그 작업을 하고 있기 때문입니다.
+
+따라서 다음 latexmath:[y] 값은 이전 latexmath:[y] 값에 기울기만 더해서 구할 수 있습니다. 픽셀마다 곱셈을 할 필요가 없어지므로 함수가 더 빨라집니다. 시작 시점에는 "이전 latexmath:[y] 값"이 없으므로 latexmath:[(x_0, y_0)]에서 출발한 뒤, latexmath:[x_1]에 도달할 때까지 latexmath:[x]에는 latexmath:[1]을, latexmath:[y]에는 latexmath:[a]를 계속 더해 나갑니다.
+
+마찬가지로 latexmath:[x_0 < x_1]이라고 가정하면 함수를 다음과 같이 고쳐 쓸 수 있습니다.
+
+[source]
+----
+DrawLine(P0, P1, color) {
+    a = (y1 - y0) / (x1 - x0)
+    y = y0
+    for x = x0 to x1 {
+        canvas.PutPixel(x, y, color)
+        y = y + a
+    }
+}
+----
+
+지금까지는 latexmath:[x_0 < x_1]이라고 가정했습니다. 이 조건이 성립하지 않는 직선도 아주 간단하게 지원할 수 있습니다. 픽셀을 그리는 순서는 결과에 영향을 주지 않으므로, 오른쪽에서 왼쪽으로 향하는 직선이 들어오면 ``P0``과 ``P1``을 서로 맞바꾸어 왼쪽에서 오른쪽으로 향하는 같은 직선으로 만든 뒤 이전과 똑같이 그리면 됩니다.
+
+[source]
+----
+DrawLine(P0, P1, color) {
+    // x0 < x1이 되도록 보장한다
+    if x0 > x1 {
+        swap(P0, P1)
+    }
+    a = (y1 - y0) / (x1 - x0)
+    y = y0
+    for x = x0 to x1 {
+        canvas.PutPixel(x, y, color)
+        y = y + a
+    }
+}
+----
+
+이제 이 함수로 직선을 몇 개 그려 봅시다. <<fig-raster_line>>은 선분 latexmath:[(-200, -100)-(240, 120)]을 그린 결과이고, <<fig-raster_line_closeup>>은 이 직선을 확대한 모습입니다.
+
+[[fig-raster_line]]
+.직선
+image::raster-01.png[직선]
+
+[[fig-raster_line_closeup]]
+.직선을 확대한 모습
+image::raster-01b.png[직선을 확대한 모습]
+
+직선이 계단처럼 울퉁불퉁하게 보입니다. 픽셀은 정수 좌표에만 찍을 수 있는 반면 수학적 직선은 너비가 0이기 때문입니다. 우리가 그린 것은 latexmath:[(-200, -100)-(240, 120)] 사이의 이상적인 직선을 양자화하여 근사한 결과입니다. 직선을 더 매끄럽게 근사하는 기법들도 존재합니다(흥미로운 탐구 주제를 찾고 계신다면 MSAA, FXAA, SSAA, TAA 등을 살펴보시기 바랍니다). 하지만 여기서는 두 가지 이유로 다루지 않습니다. 첫째, 속도가 느려집니다. 둘째, 우리의 목표는 예쁜 직선을 그리는 것이 아니라 3D 장면을 렌더링하기 위한 기본 알고리즘을 만드는 것이기 때문입니다.
+
+이번에는 다른 직선 latexmath:[(-50, -200)-(60, 240)]을 그려 봅시다. <<fig-another_line>>이 결과이고, <<fig-another_line_closeup>>은 이를 확대한 모습입니다.
+
+[[fig-another_line]]
+.기울기가 더 가파른 또 다른 직선
+image::raster-01c.png[기울기가 더 가파른 또 다른 직선]
+
+[[fig-another_line_closeup]]
+.두 번째 직선을 확대한 모습
+image::raster-01d.png[두 번째 직선을 확대한 모습]
+
+어라, 무슨 일이 일어난 걸까요?
+
+알고리즘은 우리가 시킨 대로 정확히 동작했습니다. 왼쪽에서 오른쪽으로 이동하며 각 latexmath:[x] 값마다 latexmath:[y] 값을 하나씩 계산하고 해당 픽셀을 칠했습니다. 문제는 각 latexmath:[x] 값마다 __하나의__ latexmath:[y] 값만 계산했다는 점입니다. 이 직선의 경우에는 어떤 latexmath:[x] 값에 대해 __여러 개의__ latexmath:[y] 값이 필요합니다.
+
+이런 현상이 생긴 이유는 직선을 latexmath:[y = f(x)] 형태로 표현하기로 선택했기 때문입니다. 사실 앞서 수직선을 그릴 수 없었던 이유도 똑같습니다. 수직선은 모든 latexmath:[y] 값이 단 하나의 latexmath:[x] 값에 대응하는 극단적인 경우이기 때문입니다.
+
+=== 어떤 기울기의 직선이든 그리기
+
+직선을 latexmath:[y = f(x)]로 표현한 것은 임의의 선택이었을 뿐, 똑같이 latexmath:[x = f(y)]로 표현할 수도 있습니다. latexmath:[x]와 latexmath:[y]의 역할을 맞바꾸어 모든 식을 다시 유도하면 다음과 같은 알고리즘을 얻습니다.
+
+[source]
+----
+DrawLine(P0, P1, color) {
+    // y0 < y1이 되도록 보장한다
+    if y0 > y1 {
+        swap(P0, P1)
+    }
+    a = (x1 - x0)/(y1 - y0)
+    x = x0
+    for y = y0 to y1 {
+        canvas.PutPixel(x, y, color)
+        x = x + a
+    }
+}
+----
+
+이 코드는 latexmath:[x]와 latexmath:[y] 계산만 맞바뀌었을 뿐 이전 ``DrawLine`` 함수와 완전히 똑같습니다. 이 버전은 수직선을 처리할 수 있고 latexmath:[(0, 0) - (50, 100)]도 올바르게 그립니다. 하지만 당연히 수평선은 전혀 처리하지 못하며 latexmath:[(0, 0) - (100, 50)] 역시 제대로 그리지 못합니다! 어떻게 해야 할까요?
+
+두 버전을 모두 유지한 채, 그리려는 직선에 따라 어느 쪽을 사용할지 선택하면 됩니다. 선택 기준도 아주 간단합니다. 직선이 지나가는 서로 다른 latexmath:[x] 값의 개수가 서로 다른 latexmath:[y] 값의 개수보다 많은가? latexmath:[x] 값이 더 많다면 첫 번째 버전을, 그렇지 않다면 두 번째 버전을 사용합니다.
+
+<<lst-draw_line_both_cases>>은 모든 경우를 처리하는 ``DrawLine`` 함수입니다.
+
+[[lst-draw_line_both_cases]]
+.모든 경우를 처리하는 ``DrawLine`` 함수
+[source]
+----
+DrawLine(P0, P1, color) {
+    dx = x1 - x0
+    dy = y1 - y0
+    if abs(dx) > abs(dy) {
+        // 직선이 가로에 가까운 경우
+        // x0 < x1이 되도록 보장한다
+        if x0 > x1 {
+            swap(P0, P1)
+        }
+        a = dy/dx
+        y = y0
+        for x = x0 to x1 {
+            canvas.PutPixel(x, y, color)
+            y = y + a
+        }
+    } else {
+        // 직선이 세로에 가까운 경우
+        // y0 < y1이 되도록 보장한다
+        if y0 > y1 {
+            swap(P0, P1)
+        }
+        a = dx/dy
+        x = x0
+        for y = y0 to y1 {
+            canvas.PutPixel(x, y, color)
+            x = x + a
+        }
+    }
+}
+----
+
+확실히 잘 동작하지만, 코드가 깔끔하지는 않습니다. 중복 코드가 많고, 어느 함수를 쓸지 결정하는 로직과 함숫값을 계산하는 로직, 그리고 픽셀을 그리는 로직이 모두 뒤섞여 있습니다. 분명 더 나은 방법이 있을 것입니다!
+
+=== 선형 보간 함수
+
+지금 우리에게는 latexmath:[y = f(x)]와 latexmath:[x = f(y)]라는 두 일차함수가 있습니다. 픽셀을 다룬다는 구체적인 맥락을 추상화하여 이를 좀 더 일반적인 형태인 latexmath:[d = f(i)]로 써 봅시다. 여기서 latexmath:[i]는 값을 직접 선택하는 __독립 변수__(independent variable)이고, latexmath:[d]는 독립 변수에 따라 값이 결정되며 우리가 구하려는 __종속 변수__(dependent variable)입니다. 가로에 가까운 직선에서는 latexmath:[x]가 독립 변수이고 latexmath:[y]가 종속 변수이며, 세로에 가까운 직선에서는 그 반대입니다.
+
+물론 __모든__ 함수는 latexmath:[d = f(i)]로 쓸 수 있습니다. 하지만 우리가 다루는 함수를 완전히 결정짓는 두 가지 추가 정보가 있습니다. 첫째, 선형 함수라는 사실이고, 둘째, 두 점에서의 함숫값 latexmath:[d_0 = f(i_0)]과 latexmath:[d_1 = f(i_1)]을 알고 있다는 사실입니다. 이전처럼 latexmath:[i_0 < i_1]이라고 가정하면, 이 값들을 받아 중간의 모든 latexmath:[d] 값을 리스트로 반환하는 간단한 선형 보간(linear interpolation) 함수를 작성할 수 있습니다.
+
+[source]
+----
+Interpolate (i0, d0, i1, d1) {
+    values = []
+    a = (d1 - d0) / (i1 - i0)
+    d = d0
+    for i = i0 to i1 {
+        values.append(d)
+        d = d + a
+    }
+    return values
+}
+----
+
+이 함수는 앞서 작성한 두 버전의 ``DrawLine``과 똑같은 "구조"를 갖고 있습니다. 다만 변수 이름이 ``x``와 ``y`` 대신 ``i``와 ``d``이고, 픽셀을 직접 그리는 대신 계산한 값을 리스트에 저장한다는 점만 다릅니다.
+
+latexmath:[i_0]에 해당하는 latexmath:[d] 값은 ``values[0]``에, latexmath:[i_0 + 1]에 해당하는 값은 ``values[1]``에 담겨 반환됩니다. 일반적으로 latexmath:[i_n]이 구간 latexmath:[[i_0, i_1\]] 안에 있을 때 latexmath:[i_n]에 해당하는 값은 ``values[i_n - i_0]``에서 얻을 수 있습니다.
+
+한 가지 예외 상황(corner case)을 고려해야 합니다. 단 하나의 latexmath:[i] 값에 대해 latexmath:[d = f(i)]를 계산해야 하는 경우, 즉 latexmath:[i_0 = i_1]인 경우입니다. 이때는 기울기 latexmath:[a]조차 계산할 수 없으므로 특수한 경우로 따로 처리합니다.
+
+[source]
+----
+Interpolate (i0, d0, i1, d1) {
+    if i0 == i1 {
+       return [ d0 ]
+    }
+    values = []
+    a = (d1 - d0) / (i1 - i0)
+    d = d0
+    for i = i0 to i1 {
+        values.append(d)
+        d = d + a
+    }
+    return values
+}
+----
+
+구현 세부 사항으로서, 이 책의 나머지 부분에서도 독립 변수 latexmath:[i]의 값은 픽셀을 나타내므로 항상 정수이며, 종속 변수 latexmath:[d]의 값은 일반적인 선형 함수의 값이므로 항상 부동소수점 수로 다룹니다.
+
+이제 ``Interpolate``를 사용해 ``DrawLine``을 다시 작성할 수 있습니다.
+
+[[lst-draw_line_interpolate]]
+.``Interpolate``를 사용하는 ``DrawLine`` 함수
+[source]
+----
+DrawLine(P0, P1, color) {
+    if abs(x1 - x0) > abs(y1 - y0) {
+        // 직선이 가로에 가까운 경우
+        // x0 < x1이 되도록 보장한다
+        if x0 > x1 {
+            swap(P0, P1)
+        }
+        ys = Interpolate(x0, y0, x1, y1)
+        for x = x0 to x1 {
+            canvas.PutPixel(x, ys[x - x0], color)
+        }
+    } else {
+        // 직선이 세로에 가까운 경우
+        // y0 < y1이 되도록 보장한다
+        if y0 > y1 {
+            swap(P0, P1)
+        }
+        xs = Interpolate(y0, x0, y1, x1)
+        for y = y0 to y1 {
+            canvas.PutPixel(xs[y - y0], y, color)
+        }
+    }
+}
+----
+
+이 ``DrawLine`` 함수는 모든 경우를 올바르게 처리합니다(<<fig-line-drawing-all-cases>>).
+
+[[fig-line-drawing-all-cases]]
+.리팩터링한 알고리즘은 모든 경우를 올바르게 처리합니다.
+image::raster-02.png[리팩터링한 알고리즘은 모든 경우를 올바르게 처리합니다.]
+
+[TIP]
+====
+이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/lines-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+이 버전이 이전 코드보다 길이가 크게 짧아지지는 않았지만, latexmath:[y]와 latexmath:[x]의 중간값을 계산하는 로직, 어느 변수를 독립 변수로 삼을지 결정하는 로직, 그리고 픽셀을 그리는 코드를 깔끔하게 분리해 냈습니다.
+
+의외일 수도 있지만, 이 직선 알고리즘은 가장 뛰어나거나 가장 빠른 알고리즘이 아닙니다. 그 영예는 아마도 __브레젠험 알고리즘__(Bresenham's Algorithm)의 몫일 것입니다. 그럼에도 이 알고리즘을 소개한 이유는 두 가지입니다. 첫째, 이 책의 최우선 원칙에 걸맞게 이해하기가 훨씬 쉽습니다. 둘째, 이 과정에서 앞으로 책 전반에 걸쳐 아주 폭넓게 활용할 ``Interpolate`` 함수를 얻었기 때문입니다.
+
+=== 요약
+
+이 장에서는 래스터라이저(rasterizer)를 만들기 위한 첫걸음을 내디뎠습니다. 유일한 도구인 ``PutPixel``만을 사용해 캔버스에 선분을 그리는 알고리즘을 개발했습니다.
+
+또한 선형 함수의 값을 효율적으로 계산하는 도우미 함수 ``Interpolate``도 만들었습니다. 앞으로 이 함수를 정말 자주 사용할 것이므로, 다음으로 넘어가기 전에 완벽히 이해해 두시기 바랍니다.
+
+다음 장에서는 ``Interpolate``를 활용해 캔버스에 훨씬 더 복잡하고 흥미로운 도형, 즉 삼각형을 그려 보겠습니다.

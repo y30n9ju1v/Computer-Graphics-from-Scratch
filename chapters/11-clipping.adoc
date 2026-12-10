@@ -1,0 +1,377 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[ch-11-clipping]]
+== 클리핑
+
+지난 몇 장에 걸쳐 3D로 정의된 장면을 캔버스에 그릴 수 있는 2D 도형으로 변환하는 수식과 알고리즘을 만들었습니다. 또한 3D 모델을 정의하고 그 모델의 인스턴스를 장면에 배치할 수 있는 장면 구조를 설계했으며, 어떤 시점에서든 장면을 렌더링하는 알고리즘도 완성했습니다.
+
+하지만 이를 실제로 적용해 보면 그동안 안고 있던 한 가지 제약이 드러납니다. 원근 투영 방정식은 카메라 __앞쪽__에 있는 점에 대해서만 의도대로 동작한다는 점입니다. 이제는 장면 안에서 카메라를 자유롭게 이동하고 회전할 수 있으므로, 이 제약은 반드시 해결해야 할 문제가 됩니다.
+
+이 장에서는 이 제약을 없애는 데 필요한 기법을 다룹니다. 카메라 뒤쪽에 있는 점과 삼각형, 나아가 전체 물체를 어떻게 판별하고 처리할 수 있는지 살펴보겠습니다.
+
+=== 클리핑 과정의 개요
+
+<<ch-09-perspective-projection, 9장(원근 투영)>>에서 우리는 다음과 같은 원근 투영 방정식을 유도했습니다.
+
+[stem]
+++++
+P\,'_x = {P_x \cdot d \over P_z}
+++++
+
+[stem]
+++++
+P\,'_y = {P_y \cdot d \over P_z}
+++++
+
+여기서 latexmath:[P_z]로 나누는 연산이 문제를 일으킵니다. latexmath:[P_z = 0]이면 0으로 나누기 오류가 발생할 수 있기 때문입니다. 게다가 카메라 뒤에 있는 점들은 음수 latexmath:[Z] 값을 가지는데, 현재 알고리즘은 이를 제대로 처리하지 못합니다. 심지어 카메라 앞쪽에 있더라도 카메라에 너무 가까운 점들은 물체가 심하게 왜곡되는 문제를 일으킵니다.
+
+이러한 문제를 피하기 위해, 투영 평면 latexmath:[Z = d] 뒤에 있는 것은 아예 렌더링하지 않기로 합니다. 이 __클리핑 평면(clipping plane)__을 기준으로 어떤 점이 __클리핑 볼륨(clipping volume)__의 __내부__에 있는지 __외부__에 있는지 분류할 수 있습니다. 클리핑 볼륨이란 카메라에서 실제로 보이는 공간의 부분집합을 말합니다. 이 경우 클리핑 볼륨은 "latexmath:[Z = d] 앞쪽에 있는 모든 공간"이 되며, 장면에서 클리핑 볼륨 내부에 속한 부분만 렌더링합니다.
+
+=== 클리핑 볼륨
+
+단일 클리핑 평면만 사용해도 카메라 뒤쪽의 물체가 렌더링되지 않도록 막아 올바른 결과를 얻을 수 있지만, 효율 면에서는 최선이 아닙니다. 카메라 앞쪽에 있더라도 실제로는 보이지 않는 물체가 있을 수 있기 때문입니다. 예를 들어 투영 평면 근처에 있지만 오른쪽으로 아주 멀리 떨어진 물체는 뷰포트 바깥으로 투영되므로 화면에 보이지 않습니다(<<fig-unclipped_object>>).
+
+[[fig-unclipped_object]]
+.투영 평면 앞쪽에 있지만 뷰포트 바깥으로 투영되는 물체
+image::r14-unclipped-object.png[투영 평면 앞쪽에 있지만 뷰포트 바깥으로 투영되는 물체]
+
+이런 물체를 투영하고, 각 삼각형과 정점을 계산해 렌더링하는 데 드는 연산 자원은 모두 낭비일 뿐입니다. 이런 물체는 처음부터 아예 무시하는 편이 훨씬 효율적입니다.
+
+이를 위해 뷰포트에 실제로 보여야 하는 영역에 __정확히__ 맞춰 장면을 잘라 내는 추가 평면들을 정의할 수 있습니다. 이 평면들은 카메라와 뷰포트의 네 변으로 정의됩니다(<<fig-clipping_planes>>).
+
+[[fig-clipping_planes]]
+.클리핑 볼륨을 정의하는 다섯 개의 평면
+image::r14-clipping-planes.png[클리핑 볼륨을 정의하는 다섯 개의 평면]
+
+각 클리핑 평면은 공간을 두 영역으로 나누는데, 이를 __반공간(half-space)__이라고 합니다. "내부" 반공간은 평면의 앞쪽 전체이고, "외부" 반공간은 평면의 뒤쪽 전체입니다. 우리가 정의하는 클리핑 볼륨의 "내부"는 각 클리핑 평면이 정의하는 "내부" 반공간들의 __교집합__입니다. 이 경우 클리핑 볼륨은 꼭대기가 잘린 채 무한히 뻗어 나가는 사각뿔(절두체, frustum) 모양이 됩니다.
+
+따라서 클리핑 볼륨에 대해 장면을 클리핑하려면, 클리핑 볼륨을 이루는 각 평면에 대해 장면을 차례대로 클리핑하기만 하면 됩니다. 한 평면에 대해 클리핑한 뒤 내부에 남은 기하 도형을 다시 나머지 평면들에 대해 클리핑하는 식입니다. 모든 평면에 대한 클리핑을 마치면, 최종적으로 남은 기하 도형이 바로 클리핑 볼륨에 대해 장면을 클리핑한 결과가 됩니다.
+
+이제 각 클리핑 평면에 대해 장면을 어떻게 클리핑하는지 살펴보겠습니다.
+
+=== 평면에 대해 장면 클리핑하기
+
+각각 네 개의 삼각형으로 이루어진 여러 물체가 놓인 장면을 생각해 봅시다(<<fig-scene_before_clipping>>).
+
+[[fig-scene_before_clipping]]
+.세 개의 물체가 있는 장면
+image::r14-clip1.png[세 개의 물체가 있는 장면]
+
+실행하는 연산이 적을수록 렌더러는 더 빨라집니다. 우리는 하나의 클리핑 평면에 대해 장면을 여러 단계에 걸쳐 클리핑합니다. 각 단계는 클리핑 평면이 정의하는 반공간(즉, 이 평면의 클리핑 볼륨)의 내부에 있는지 외부에 있는지에 따라 가능한 한 많은 기하 도형을 __채택(accepted)__ 또는 __폐기(discarded)__로 분류하려 시도합니다. 이 단계에서 분류할 수 없는 기하 도형만 다음 단계로 넘어가 더 세밀하게 검사합니다.
+
+첫 번째 단계에서는 물체 전체를 한꺼번에 분류합니다. 물체가 클리핑 볼륨 안에 완전히 들어 있다면 채택하고(<<fig-clip2>>의 초록색), 완전히 바깥에 있다면 폐기합니다(<<fig-clip2>>의 빨간색).
+
+[[fig-clip2]]
+.물체 단위의 클리핑. 초록색은 채택, 빨간색은 폐기, 회색은 추가 처리가 필요한 물체입니다.
+image::r14-clip2.png[물체 단위의 클리핑]
+
+물체 전체를 채택하거나 폐기할 수 없다면 다음 단계로 넘어가 해당 물체의 각 삼각형을 개별적으로 분류합니다. 삼각형이 클리핑 볼륨 안에 완전히 들어 있으면 채택하고, 완전히 바깥에 있으면 폐기합니다(<<fig-clip3>>).
+
+[[fig-clip3]]
+.삼각형 단위의 클리핑. 가장 오른쪽 물체의 각 삼각형은 채택되거나, 폐기되거나, 추가 처리가 필요한 상태로 분류됩니다.
+image::r14-clip3.png[삼각형 단위의 클리핑]
+
+마지막으로 채택도 폐기도 되지 않은 삼각형에 대해서는 삼각형 자체를 클리핑해야 합니다. 원래 삼각형을 제거하고, 클리핑 볼륨 내부에 속하는 영역을 덮도록 한 개 또는 두 개의 새 삼각형을 추가합니다(<<fig-clip4>>).
+
+[[fig-clip4]]
+.정점 단위의 클리핑. 클리핑 볼륨에 일부만 걸친 각 삼각형은 클리핑 볼륨 안에 완전히 들어오는 한 개 또는 두 개의 삼각형으로 분할됩니다.
+image::r14-clip4.png[정점 단위의 클리핑]
+
+이제 클리핑이 어떤 개념으로 동작하는지 명확히 이해했으므로, 실제 구현에 필요한 수학과 알고리즘을 만들어 보겠습니다.
+
+=== 클리핑 평면 정의하기
+
+먼저 클리핑 평면으로 사용할 투영 평면 latexmath:[Z = d]의 방정식부터 살펴봅시다. 이 방정식은 직관적으로 떠올리기 쉽지만, 우리의 목적에 가장 편리하거나 일반적인 형태는 아닙니다.
+
+3D 평면의 일반 방정식은 latexmath:[Ax + By + Cz + D = 0]입니다. 즉, 점 latexmath:[P = (x, y, z)]가 평면 위에 있을 때에만 이 방정식을 만족합니다. 계수 latexmath:[(A, B, C)]를 하나의 벡터 latexmath:[\vec{N}]으로 묶으면, 방정식을 latexmath:[\langle \vec{N}, P \rangle + D = 0]으로 다시 쓸 수 있습니다.
+
+latexmath:[\langle \vec{N}, P \rangle + D = 0]이라면 임의의 값 latexmath:[k]에 대해서도 latexmath:[k\langle \vec{N}, P \rangle + kD = 0]이 성립합니다. 특히 latexmath:[k = {1 / |\vec{N}|}]을 선택해 원래 방정식에 곱하면, latexmath:[\vec{N}\,']이 단위 벡터인 새로운 방정식 latexmath:[\langle \vec{N}\,', P \rangle + D\,' = 0]을 얻을 수 있습니다. 따라서 어떤 평면이든 latexmath:[\vec{N}]이 단위 벡터이고 latexmath:[D]가 실수인 방정식 latexmath:[\langle \vec{N}, P \rangle + D = 0]으로 표현할 수 있습니다.
+
+이 표현은 매우 편리합니다. latexmath:[\vec{N}]은 평면의 법선 벡터가 되고, latexmath:[-D]는 원점에서 평면까지의 __부호 있는 거리(signed distance)__가 되기 때문입니다. 사실 임의의 점 latexmath:[P]에 대해 latexmath:[\langle \vec{N}, P \rangle + D]는 평면에서 점 latexmath:[P]까지의 부호 있는 거리이며, latexmath:[distance = 0]은 점 latexmath:[P]가 평면 위에 놓여 있는 특수한 경우에 불과합니다.
+
+latexmath:[\vec{N}]이 평면의 법선이라면 latexmath:[-\vec{N}] 역시 같은 평면의 법선입니다. 따라서 우리는 latexmath:[\vec{N}]이 클리핑 볼륨의 "안쪽"을 향하도록 선택합니다. 평면 latexmath:[Z = d]의 경우 카메라 기준에서 "앞쪽"을 향하는 법선 latexmath:[(0, 0, 1)]을 선택합니다. 점 latexmath:[(0, 0, d)]는 이 평면 위에 있으므로 평면 방정식을 만족해야 하며, 이를 통해 latexmath:[D]를 구할 수 있습니다.
+
+[stem]
+++++
+\langle \vec{N}, P \rangle + D = \langle (0, 0, 1), (0, 0, d) \rangle + D = d + D = 0
+++++
+
+여기서 바로 latexmath:[D = -d]를 얻습니다.
+
+물론 원래 평면 방정식 latexmath:[Z = d]를 latexmath:[Z - d = 0]으로 고쳐 써서 바로 latexmath:[D = -d]를 구할 수도 있었습니다. 하지만 이 일반적인 방법을 사용하면 나머지 클리핑 평면들의 방정식도 똑같이 유도할 수 있습니다.
+
+추가로 필요한 네 개의 평면은 모두 원점을 지나므로 latexmath:[D = 0]이라는 사실을 알고 있습니다. 따라서 각 평면의 법선만 구하면 됩니다. 계산을 단순하게 하기 위해 시야각(FOV)을 latexmath:[90^\circ]로 두면 각 평면은 latexmath:[45^\circ] 기울어져 있습니다.
+
+왼쪽 클리핑 평면을 생각해 봅시다. 이 평면의 법선 방향은 latexmath:[(1, 0, 1)]입니다(즉, 오른쪽 앞 latexmath:[45^\circ] 방향). 이 벡터의 길이는 latexmath:[\sqrt{2}]이므로 정규화하면 latexmath:[({1 \over \sqrt{2}}, 0, {1 \over \sqrt{2}})]이 됩니다. 따라서 왼쪽 클리핑 평면의 방정식은 다음과 같습니다.
+
+[stem]
+++++
+\langle N, P \rangle + D = \langle ({1 \over \sqrt{2}}, 0, {1 \over \sqrt{2}}), P \rangle = 0
+++++
+
+마찬가지로 오른쪽, 아래쪽, 위쪽 클리핑 평면의 법선은 각각 latexmath:[({-1 \over \sqrt{2}}, 0, {1 \over \sqrt{2}})], latexmath:[(0, {1 \over \sqrt{2}}, {1 \over \sqrt{2}})], latexmath:[(0, {-1 \over \sqrt{2}}, {1 \over \sqrt{2}})]입니다. 임의의 시야각(FOV)에 대한 클리핑 평면을 구할 때도 간단한 삼각함수만 조금 더 사용하면 됩니다.
+
+정리하면, 우리의 클리핑 볼륨은 다음 다섯 개의 평면으로 정의됩니다.
+
+[stem]
+++++
+\begin{aligned}
+(\text{near}) \quad & \langle (0, 0, 1), P \rangle - d = 0 \\
+(\text{left}) \quad & \langle ({1 \over \sqrt{2}}, 0, {1 \over \sqrt{2}}), P \rangle = 0 \\
+(\text{right}) \quad & \langle ({-1 \over \sqrt{2}}, 0, {1 \over \sqrt{2}}), P \rangle = 0 \\
+(\text{bottom}) \quad & \langle (0, {1 \over \sqrt{2}}, {1 \over \sqrt{2}}), P \rangle = 0 \\
+(\text{top}) \quad & \langle (0, {-1 \over \sqrt{2}}, {1 \over \sqrt{2}}), P \rangle = 0
+\end{aligned}
+++++
+
+이제 평면에 대해 기하 도형을 클리핑하는 방법을 자세히 살펴보겠습니다.
+
+=== 물체 전체 클리핑하기
+
+각 모델을 감쌀 수 있는 가장 작은 구 안에 넣는다고 가정해 봅시다. 이 구를 물체의 __경계 구(bounding sphere)__라고 부릅니다. 정확한 최소 경계 구를 계산하는 일은 생각보다 훨씬 까다로워 이 책의 범위를 벗어납니다. 다만 모델의 모든 정점 좌표를 평균 내어 구의 중심을 구하고, 그 중심에서 가장 멀리 떨어진 정점까지의 거리를 반지름으로 정하면 대략적인 근사치를 쉽게 얻을 수 있습니다.
+
+어쨌든 각 모델을 완전히 감싸는 구의 중심 latexmath:[C]와 반지름 latexmath:[r]을 알고 있다고 가정합시다. <<fig-clip_spheres_1>>은 여러 물체와 각 물체의 경계 구가 있는 장면을 보여 줍니다.
+
+[[fig-clip_spheres_1]]
+.여러 물체와 각 물체의 경계 구가 있는 장면
+image::r14-clip-spheres-1.png[여러 물체와 각 물체의 경계 구가 있는 장면]
+
+이 경계 구와 평면의 공간적 관계는 다음 세 가지로 분류할 수 있습니다.
+
+구가 평면의 완전히 앞쪽에 있는 경우::
+물체 전체를 채택합니다. 이 평면에 대해서는 더 이상 클리핑할 필요가 없습니다(물론 다른 평면에 의해 클리핑될 수는 있습니다). <<fig-clip_spheres_2>>가 그 예입니다.
+
+[[fig-clip_spheres_2]]
+.초록색 물체는 채택됩니다.
+image::r14-clip-spheres-2.png[초록색 물체는 채택됩니다.]
+
+구가 평면의 완전히 뒤쪽에 있는 경우::
+물체 전체를 폐기합니다. 더 이상 클리핑할 필요가 없습니다(다른 평면이 어떻든 이 물체의 어떤 부분도 클리핑 볼륨 안에 들어올 수 없기 때문입니다). <<fig-clip_spheres_3>>이 그 예입니다.
+
+[[fig-clip_spheres_3]]
+.빨간색 물체는 폐기됩니다.
+image::r14-clip-spheres-3.png[빨간색 물체는 폐기됩니다.]
+
+평면이 구와 교차하는 경우::
+이 정보만으로는 물체의 일부가 클리핑 볼륨 안에 들어 있는지 알 수 없습니다. 물체가 완전히 안에 있을 수도, 완전히 밖에 있을 수도, 일부만 걸칠 수도 있습니다. 따라서 다음 단계로 넘어가 모델을 삼각형 단위로 클리핑해야 합니다. <<fig-clip_spheres_4>>가 그 예입니다.
+
+[[fig-clip_spheres_4]]
+.회색 물체는 전체를 채택하거나 폐기할 수 없습니다.
+image::r14-clip-spheres-4.png[회색 물체는 전체를 채택하거나 폐기할 수 없습니다.]
+
+이 분류는 실제로 어떻게 계산할까요? 앞서 클리핑 평면을 표현한 방식 덕분에, 어떤 점이든 평면 방정식에 대입하면 그 점에서 평면까지의 부호 있는 거리를 바로 얻을 수 있습니다. 특히 경계 구의 중심에서 평면까지의 부호 있는 거리 latexmath:[d]를 계산할 수 있습니다. latexmath:[d > r]이면 구는 평면 앞쪽에 있고, latexmath:[d < -r]이면 평면 뒤쪽에 있으며, 그 외에 latexmath:[|d| < r]이면 평면이 구와 교차합니다. <<fig-clip_plane_sphere>>는 이 세 가지 경우를 모두 보여 줍니다.
+
+[[fig-clip_plane_sphere]]
+.구의 중심에서 클리핑 평면까지의 부호 있는 거리를 통해 구가 평면 앞쪽에 있는지, 뒤쪽에 있는지, 평면과 교차하는지 알 수 있습니다.
+image::r14-clip-plane-sphere.png[구의 중심에서 클리핑 평면까지의 부호 있는 거리에 따른 세 가지 경우]
+
+=== 삼각형 클리핑하기
+
+구와 평면의 검사만으로 물체가 클리핑 평면의 완전히 앞쪽인지 뒤쪽인지 판별할 수 없다면, 물체를 이루는 각 삼각형을 평면에 대해 클리핑해야 합니다.
+
+삼각형의 각 정점에서 평면까지의 부호 있는 거리를 구하면 정점을 클리핑 평면 기준으로 분류할 수 있습니다. 거리가 0 이상이면 정점은 클리핑 평면 앞쪽에 있고, 그렇지 않으면 뒤쪽에 있습니다. <<fig-vertex_classification>>은 이 원리를 보여 줍니다.
+
+[[fig-vertex_classification]]
+.정점에서 클리핑 평면까지의 부호 있는 거리를 통해 정점이 평면 앞쪽에 있는지 뒤쪽에 있는지 알 수 있습니다.
+image::r14-vertex-classification.png[정점에서 클리핑 평면까지의 부호 있는 거리에 따른 분류]
+
+각 삼각형에는 다음 네 가지 분류가 가능합니다.
+
+세 정점이 모두 앞쪽에 있는 경우::
+삼각형 전체가 클리핑 평면 앞쪽에 있으므로 그대로 채택하고, 이 평면에 대해서는 더 이상 클리핑하지 않습니다.
+
+세 정점이 모두 뒤쪽에 있는 경우::
+삼각형 전체가 클리핑 평면 뒤쪽에 있으므로 폐기하고, 더 이상 어떤 클리핑도 하지 않습니다.
+
+한 정점만 앞쪽에 있는 경우::
+삼각형 latexmath:[ABC]에서 평면 앞쪽에 있는 정점을 latexmath:[A]라고 합시다. 이 경우 latexmath:[ABC]를 버리고 새 삼각형 latexmath:[AB\,'C\,']을 추가합니다. 여기서 latexmath:[B\,']과 latexmath:[C\,']은 각각 변 latexmath:[AB]와 latexmath:[AC]가 클리핑 평면과 만나는 교점입니다(<<fig-clip_triangle_1_inside>>).
+
+두 정점이 앞쪽에 있는 경우::
+삼각형 latexmath:[ABC]에서 평면 앞쪽에 있는 정점을 latexmath:[A]와 latexmath:[B]라고 합시다. 이 경우 latexmath:[ABC]를 버리고 두 개의 새 삼각형 latexmath:[ABA\,']과 latexmath:[A\,'BB\,']을 추가합니다. 여기서 latexmath:[A\,']과 latexmath:[B\,']은 각각 변 latexmath:[AC]와 latexmath:[BC]가 클리핑 평면과 만나는 교점입니다(<<fig-clip_triangle2>>).
+
+[[fig-clip_triangle_1_inside]]
+.클리핑 볼륨 안에 정점이 하나, 밖에 정점이 두 개 있는 삼각형 latexmath:[ABC]는 단일 삼각형 latexmath:[AB\,'C\,']으로 대체됩니다.
+image::r14-clip-triangle1.png[정점 하나만 내부에 있는 삼각형의 클리핑]
+
+[[fig-clip_triangle2]]
+.클리핑 볼륨 밖에 정점이 하나, 안에 정점이 두 개 있는 삼각형 latexmath:[ABC]는 두 삼각형 latexmath:[ABA\,']과 latexmath:[A\,'BB\,']으로 대체됩니다.
+image::r14-clip-triangle2.png[정점 두 개가 내부에 있는 삼각형의 클리핑]
+
+==== 선분과 평면의 교차
+
+앞서 설명한 대로 삼각형을 클리핑하려면 삼각형의 변과 클리핑 평면의 교점을 계산해야 합니다.
+
+클리핑 평면의 방정식은 latexmath:[\langle N, P \rangle + D = 0]입니다. 삼각형의 변 latexmath:[AB]는 latexmath:[0 \le t \le 1] 범위에서 매개변수 방정식 latexmath:[P = A + t(B - A)]로 표현할 수 있습니다. 교점이 발생하는 매개변수 latexmath:[t]를 구하려면 평면 방정식의 latexmath:[P]에 선분의 매개변수 방정식을 대입합니다.
+
+[stem]
+++++
+\begin{aligned}
+\langle N, P \rangle + D &= 0 \\
+P &= A + t(B - A) \\
+\implies \langle N, A + t(B - A) \rangle + D &= 0
+\end{aligned}
+++++
+
+내적의 선형성을 이용하면 다음과 같이 정리됩니다.
+
+[stem]
+++++
+\langle N, A \rangle + t\langle N, B - A \rangle + D = 0
+++++
+
+이를 latexmath:[t]에 대해 풀면 다음과 같습니다.
+
+[stem]
+++++
+t = {-D - \langle N, A \rangle \over \langle N, B - A \rangle}
+++++
+
+변 latexmath:[AB]가 평면과 교차한다는 사실을 이미 알고 있으므로 해는 반드시 존재합니다. 수학적으로도 latexmath:[\langle N, B - A \rangle]은 0이 될 수 없는데, 0이라면 선분과 법선이 서로 수직이라는 뜻이고, 이는 곧 선분과 평면이 교차하지 않음을 의미하기 때문입니다.
+
+latexmath:[t]를 구했다면 교점 latexmath:[Q]는 간단히 다음과 같이 계산합니다.
+
+[stem]
+++++
+Q = A + t(B - A)
+++++
+
+만약 원래 정점들에 추가 속성(예: <<ch-07-filled-triangles, 7장(채워진 삼각형)>>에서 다루었던 밝기 값 latexmath:[h])이 들어 있다면, 새로 생성된 정점에 대해서도 이 속성 값을 계산해 주어야 합니다.
+
+위 식에서 latexmath:[t]는 선분 latexmath:[AB] 위에서 교점이 차지하는 비율입니다. 점 latexmath:[A]와 latexmath:[B]에서의 어떤 속성 latexmath:[\alpha]의 값을 각각 latexmath:[\alpha_A], latexmath:[\alpha_B]라고 합시다. 이 속성이 선분 latexmath:[AB] 위에서 선형적으로 변한다고 가정하면, 교점에서의 속성 값 latexmath:[\alpha_Q]는 다음과 같이 계산할 수 있습니다.
+
+[stem]
+++++
+\alpha_Q = \alpha_A + t(\alpha_B - \alpha_A)
+++++
+
+이제 클리핑 파이프라인을 구현하는 데 필요한 모든 알고리즘과 수식이 준비되었습니다.
+
+=== 클리핑 의사코드
+
+클리핑 파이프라인을 고수준 의사코드로 작성해 봅시다. 앞서 설계한 하향식(top-down) 접근법을 그대로 따릅니다.
+
+장면을 클리핑하려면 장면에 포함된 각 인스턴스를 클리핑합니다(<<lst-clip_scene>>).
+
+[[lst-clip_scene]]
+.클리핑 평면 집합에 대해 장면을 클리핑하는 알고리즘
+[source]
+----
+ClipScene(scene, planes) {
+    clipped_instances = []
+    for I in scene.instances {
+        clipped_instance = ClipInstance(I, planes)
+        if clipped_instance != NULL {
+            clipped_instances.append(clipped_instance)
+        }
+    }
+    clipped_scene = Copy(scene)
+    clipped_scene.instances = clipped_instances
+    return clipped_scene
+}
+----
+
+인스턴스를 클리핑할 때는 경계 구를 검사해 인스턴스 전체를 채택하거나 폐기하고, 평면과 교차할 때만 각 삼각형을 클리핑합니다(<<lst-clip_instance>>).
+
+[[lst-clip_instance]]
+.클리핑 평면 집합에 대해 인스턴스를 클리핑하는 알고리즘
+[source]
+----
+ClipInstance(instance, planes) {
+    for plane in planes {
+        instance = ClipInstanceAgainstPlane(instance, plane)
+        if instance == NULL {
+            return NULL
+        }
+    }
+    return instance
+}
+
+ClipInstanceAgainstPlane(instance, plane) {
+    d = SignedDistance(plane, instance.bounding_sphere.center)
+    r = instance.bounding_sphere.radius
+    if d > r {
+        return instance
+    } else if d < -r {
+        return NULL
+    } else {
+        clipped_instance = Copy(instance)
+        clipped_instance.triangles =
+            ClipTrianglesAgainstPlane(instance.triangles, plane)
+
+        return clipped_instance
+    }
+}
+----
+
+마지막으로 삼각형을 클리핑할 때는 클리핑 평면 앞쪽에 있는 정점이 몇 개인지에 따라 삼각형을 채택하거나, 폐기하거나, 최대 두 개의 삼각형으로 분할합니다(<<lst-clip_triangles>>).
+
+[[lst-clip_triangles]]
+.클리핑 평면에 대해 삼각형 집합을 클리핑하는 알고리즘
+[source]
+----
+ClipTrianglesAgainstPlane(triangles, plane) {
+    clipped_triangles = []
+    for T in triangles {
+        clipped_triangles.append(ClipTriangle(T, plane))
+    }
+    return clipped_triangles
+}
+
+ClipTriangle(triangle, plane) {
+    d0 = SignedDistance(plane, triangle.v0)
+    d1 = SignedDistance(plane, triangle.v1)
+    d2 = SignedDistance(plane, triangle.v2)
+
+    if {d0, d1, d2}가 모두 양수이면 {
+        return [triangle]
+    } else if {d0, d1, d2}가 모두 음수이면 {
+        return []
+    } else if {d0, d1, d2} 중 하나만 양수이면 {
+        A를 거리가 양수인 정점이라 하자
+        B' = Intersection(AB, plane) 계산
+        C' = Intersection(AC, plane) 계산
+        return [Triangle(A, B', C')]
+    } else /* {d0, d1, d2} 중 하나만 음수인 경우 */ {
+        C를 거리가 음수인 정점이라 하자
+        A' = Intersection(AC, plane) 계산
+        B' = Intersection(BC, plane) 계산
+        return [Triangle(A, B, A'), Triangle(A', B, B')]
+    }
+}
+----
+
+보조 함수 ``SignedDistance``는 점의 좌표를 평면 방정식에 그대로 대입해 계산합니다(<<lst-signed_distance>>).
+
+[[lst-signed_distance]]
+.평면에서 점까지의 부호 있는 거리를 계산하는 함수
+[source]
+----
+SignedDistance(plane, vertex) {
+    normal = plane.normal
+    return (vertex.x * normal.x)
+         + (vertex.y * normal.y)
+         + (vertex.z * normal.z)
+         + plane.D
+}
+----
+
+[TIP]
+====
+이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/clipping-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+=== 렌더링 파이프라인에서의 클리핑
+
+이 책의 장 순서는 실제 렌더링 파이프라인의 연산 순서와 다릅니다. 들어가며에서 설명했듯이, 가능한 한 빨리 눈에 보이는 결과를 얻을 수 있도록 장을 배치했기 때문입니다.
+
+클리핑은 3D 연산입니다. 장면 속 3D 물체들을 입력받아 새로운 3D 물체 집합을 만들어 내며, 더 정확히는 장면과 클리핑 볼륨의 교집합을 계산합니다. 따라서 클리핑은 물체들이 장면에 배치된 직후(즉, 모델 변환과 카메라 변환을 거친 정점을 사용하여)에 수행하되, 원근 투영보다는 __이전__에 수행해야 합니다.
+
+이 장에서 소개한 기법들은 안정적으로 동작하지만 매우 범용적인 방식입니다. 장면에 대한 사전 지식이 많을수록 클리핑을 훨씬 더 효율적으로 수행할 수 있습니다. 예를 들어 많은 게임에서는 레벨 데이터에 가시성 정보를 미리 계산해 넣어 둡니다. 장면을 여러 "방(room)"으로 나눌 수 있다면, 어느 방에서 어떤 방들이 보이는지를 정리한 표를 미리 만들어 둘 수 있습니다. 나중에 장면을 렌더링할 때는 카메라가 어느 방에 있는지만 파악하면, 그 방에서 "보이지 않음"으로 표시된 모든 방을 안전하게 건너뛸 수 있어 렌더링 자원을 크게 아낄 수 있습니다. 물론 그 대가로 사전 처리 시간이 더 필요하고 장면의 구조가 덜 유연해진다는 단점이 있습니다. 이 주제에 관심이 있다면 BSP 분할(BSP partitioning)과 포털 시스템(portal system)을 찾아보시기 바랍니다.
+
+=== 요약
+
+이 장에서는 원근 투영 방정식이 야기하던 핵심 제약 중 하나를 마침내 해결했습니다. 카메라 앞쪽에 있는 정점만 제대로 투영할 수 있던 한계를 극복하기 위해, 다섯 개의 평면으로 정의되는 클리핑 볼륨 안에 들어오는 영역으로 "카메라 앞쪽"의 의미를 엄밀하게 정의했습니다.
+
+그런 다음 장면과 클리핑 볼륨의 기하학적 교집합을 구하는 수식과 알고리즘을 만들었습니다. 그 결과 전체 장면에서 뷰포트에 투영될 가능성이 없는 부분을 모두 제거할 수 있게 되었습니다. 이를 통해 원근 투영 방정식이 처리할 수 없는 경우를 피할 뿐만 아니라, 뷰포트 바깥으로 투영될 기하 도형을 미리 걸러내 연산 자원도 절약할 수 있습니다.
+
+하지만 장면을 클리핑한 뒤에도 최종 캔버스에 보일 __수도__ 있지만 실제로는 보이지 __않는__ 기하 도형이 여전히 남아 있을 수 있습니다. 십중팔구 그 앞에 다른 물체가 가로막고 있기 때문입니다! 다음 장에서는 이 문제를 해결하는 방법을 살펴보겠습니다.

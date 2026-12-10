@@ -1,0 +1,659 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[ch-10-describing-and-rendering-a-scene]]
+== 장면 기술과 렌더링
+
+지난 몇 장에 걸쳐 2D 좌표가 주어졌을 때 캔버스에 2D 삼각형을 그리는 알고리즘을 개발하고, 장면 속 점의 3D 좌표를 캔버스 위 점의 2D 좌표로 변환하는 수학을 탐구했습니다.
+
+앞 장의 마지막에서는 이 둘을 대충 엮어서 2D 캔버스에 3D 정육면체 하나를 렌더링하는 프로그램을 만들었습니다. 이번 장에서는 그 작업을 체계화하고 확장하여, 임의의 개수의 물체가 담긴 전체 장면을 렌더링할 수 있도록 발전시켜 보겠습니다.
+
+=== 정육면체 표현하기
+
+이번에는 좀 더 일반적인 접근법을 찾는 것을 목표로 삼아 정육면체를 표현하고 다루는 방법을 다시 생각해 봅시다. 우리가 다룰 정육면체는 각 모서리의 길이가 2이고 좌표축에 평행하며, 중심이 원점에 놓여 있습니다(<<fig-cube>>).
+
+[[fig-cube]]
+.표준 정육면체
+image::r13-cube.png[표준 정육면체]
+
+각 정점의 좌표는 다음과 같습니다.
+
+* latexmath:[A = (1, 1, 1)]
+* latexmath:[B = (-1, 1, 1)]
+* latexmath:[C = (-1, -1, 1)]
+* latexmath:[D = (1, -1, 1)]
+* latexmath:[E = (1, 1, -1)]
+* latexmath:[F = (-1, 1, -1)]
+* latexmath:[G = (-1, -1, -1)]
+* latexmath:[H = (1, -1, -1)]
+
+정육면체의 각 면은 정사각형이지만, 우리가 만든 알고리즘은 삼각형을 다룹니다. 애초에 삼각형을 선택한 이유 중 하나가 바로 정사각형을 비롯한 모든 다각형을 삼각형으로 분해할 수 있기 때문입니다. 따라서 정육면체의 각 정사각형 면을 두 개의 삼각형으로 표현하겠습니다.
+
+하지만 정육면체의 정점 중 __아무__ 세 개나 골랐다고 해서 표면을 이루는 삼각형이 되는 것은 아닙니다(예를 들어 ADG는 정육면체 내부를 가로지릅니다). 즉, 정점 좌표만으로는 정육면체를 온전히 표현할 수 없으며, 어느 세 정점이 모여 표면을 이루는 삼각형을 구성하는지도 함께 알아야 합니다.
+
+정육면체를 이루는 삼각형 목록의 한 예는 다음과 같습니다.
+
+[source]
+----
+A, B, C
+A, C, D
+E, A, D
+E, D, H
+F, E, H
+F, H, G
+B, F, G
+B, G, C
+E, F, B
+E, B, A
+C, G, H
+C, H, D
+----
+
+여기서 삼각형으로 이루어진 __모든__ 물체를 표현할 수 있는 일반적인 구조가 드러납니다. 각 정점의 좌표를 담는 ``Vertices`` 리스트와, 어느 세 정점이 물체 표면의 삼각형을 이루는지 지정하는 ``Triangles`` 리스트를 두는 것입니다.
+
+``Triangles`` 리스트의 각 항목에는 삼각형을 이루는 세 정점 외에 추가 정보를 함께 넣을 수 있습니다. 예를 들어 각 삼각형의 색상을 지정하기에 딱 좋은 자리입니다.
+
+이 정보를 저장하는 가장 자연스러운 방법은 두 개의 리스트를 사용하는 것이므로, 정점 리스트의 인덱스로 각 정점을 참조하겠습니다. 그러면 정육면체는 다음과 같이 표현됩니다.
+
+[source]
+----
+Vertices
+0 = ( 1,  1,  1)
+1 = (-1,  1,  1)
+2 = (-1, -1,  1)
+3 = ( 1, -1,  1)
+4 = ( 1,  1, -1)
+5 = (-1,  1, -1)
+6 = (-1, -1, -1)
+7 = ( 1, -1, -1)
+
+Triangles
+ 0 = 0, 1, 2, red
+ 1 = 0, 2, 3, red
+ 2 = 4, 0, 3, green
+ 3 = 4, 3, 7, green
+ 4 = 5, 4, 7, blue
+ 5 = 5, 7, 6, blue
+ 6 = 1, 5, 6, yellow
+ 7 = 1, 6, 2, yellow
+ 8 = 4, 5, 1, purple
+ 9 = 4, 1, 0, purple
+10 = 2, 6, 7, cyan
+11 = 2, 7, 3, cyan
+----
+
+이 표현 방식으로 물체를 렌더링하는 과정은 아주 간단합니다. 먼저 모든 정점을 투영해 임시 투영 정점 리스트에 저장합니다(각 정점은 평균 네 번 정도 재사용되므로 이렇게 하면 중복 계산을 크게 줄일 수 있습니다). 그다음 삼각형 리스트를 순회하며 각 삼각형을 하나씩 렌더링합니다. 첫 번째 구현은 <<lst-triangle_render>>과 같습니다.
+
+[[lst-triangle_render]]
+.삼각형으로 이루어진 임의의 물체를 렌더링하는 알고리즘
+[source]
+----
+RenderObject(vertices, triangles) {
+    projected = []
+    for V in vertices {
+        projected.append(ProjectVertex(V))
+    }
+    for T in triangles {
+        RenderTriangle(T, projected)
+    }
+}
+
+RenderTriangle(triangle, projected) {
+    DrawWireframeTriangle(projected[triangle.v[0]],
+                          projected[triangle.v[1]],
+                          projected[triangle.v[2]],
+                          triangle.color)
+}
+----
+
+방금 정의한 정육면체에 이 코드를 바로 적용해 볼 수도 있지만, 결과가 썩 좋지 않을 것입니다. 일부 정점이 카메라 뒤쪽에 있기 때문인데, 앞 장에서 살펴보았듯 카메라 뒤쪽의 정점을 투영하면 이상한 결과가 나옵니다. 실제로 정점 좌표와 <<fig-cube>>을 보면 좌표계의 원점, 즉 카메라의 위치가 정육면체 **내부**에 있다는 사실을 알 수 있습니다.
+
+이 문제를 해결하기 위해 정육면체를 이동시켜 보겠습니다. 그러려면 정육면체의 모든 정점을 같은 방향으로 옮겨야 합니다. 이 이동 방향 벡터를 "평행 이동(translation)"을 뜻하는 latexmath:[\vec{T}]라고 부르겠습니다. 정육면체가 완전히 카메라 앞쪽에 놓이도록 앞쪽으로 7단위만큼 이동시키고, 조금 더 흥미로운 구도를 만들기 위해 왼쪽으로도 1.5단위만큼 이동시키겠습니다. "앞쪽"은 latexmath:[\vec{Z_+}] 방향이고 "왼쪽"은 latexmath:[\vec{X-}] 방향이므로 평행 이동 벡터는 다음과 같습니다.
+
+[stem]
+++++
+\vec{T} = \begin{pmatrix} -1.5 \\ 0 \\ 7 \end{pmatrix}
+++++
+
+정육면체의 각 정점 latexmath:[V]를 평행 이동한 정점 latexmath:[V\, ']은 원래 정점에 평행 이동 벡터를 더해서 계산합니다.
+
+[stem]
+++++
+V\, ' = V + \vec{T}
+++++
+
+이제 정육면체의 모든 정점을 평행 이동한 뒤 <<lst-triangle_render>>의 알고리즘을 적용하면 첫 번째 3D 정육면체를 얻을 수 있습니다(<<fig-raster06>>).
+
+[[fig-raster06]]
+.카메라 앞쪽으로 평행 이동해 와이어프레임 삼각형으로 렌더링한 정육면체
+image::raster-06.png[카메라 앞쪽으로 평행 이동해 와이어프레임 삼각형으로 렌더링한 정육면체]
+
+[TIP]
+====
+이 절에서 구현한 장면 렌더링 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/scene-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+=== 모델과 인스턴스
+
+정육면체를 두 개 렌더링하고 싶다면 어떻게 해야 할까요? 단순하게 생각하면 두 번째 정육면체를 나타내는 정점과 삼각형 집합을 새로 만들 수도 있습니다. 동작이야 하겠지만 메모리가 크게 낭비됩니다. 만약 정육면체를 __100만 개__ 렌더링하고 싶다면 어떨까요?
+
+더 나은 접근법은 __모델__(model)과 __인스턴스__(instance)로 나누어 생각하는 것입니다. 모델은 어떤 물체를 일반적인 형태로 기술하는 정점과 삼각형의 집합입니다(예: "정육면체는 8개의 정점과 6개의 면으로 이루어진다"). 반면 모델의 인스턴스는 장면 속에 실제로 배치된 구체적인 개체를 나타냅니다(예: "(0, 0, 5) 위치에 정육면체가 하나 있다").
+
+이 아이디어를 실제로 어떻게 적용할까요? 장면 속 고유한 물체마다 설명을 딱 하나씩만 두고, 좌표만 지정해 그 사본을 여러 개 배치하면 됩니다. 쉽게 말해 "정육면체는 이렇게 생겼고, 여기, 여기, 저기에 정육면체가 하나씩 있다"고 선언하는 셈입니다.
+
+이 방식으로 장면을 기술하면 대략 다음과 같은 형태가 됩니다.
+
+[source]
+----
+model {
+    name = cube
+    vertices {
+        ...
+    }
+    triangles {
+        ...
+    }
+}
+
+instance {
+    model = cube
+    position = (-1.5, 0, 7)
+}
+
+instance {
+    model = cube
+    position = (1.25, 2, 7.5)
+}
+----
+
+이를 렌더링하려면 인스턴스 리스트를 순회하면서 각 인스턴스마다 모델의 정점을 가져와 인스턴스의 위치만큼 평행 이동한 뒤 이전과 똑같이 렌더링하면 됩니다(<<lst-render_instance>>).
+
+[[lst-render_instance]]
+.서로 다른 위치에 배치된 여러 물체의 인스턴스를 렌더링하는 알고리즘
+[source]
+----
+RenderScene() {
+    for I in scene.instances {
+        RenderInstance(I);
+    }
+}
+
+RenderInstance(instance) {
+    projected = []
+    model = instance.model
+    for V in model.vertices {
+        V' = V + instance.position
+        projected.append(ProjectVertex(V'))
+    }
+    for T in model.triangles {
+        RenderTriangle(T, projected)
+    }
+}
+----
+
+이 방식이 기대한 대로 동작하려면, 모델의 정점 좌표는 그 물체에 "자연스러운" 좌표계에서 정의되어야 합니다. 이 좌표계를 __모델 공간__(model space)이라고 부릅니다. 예를 들어 앞서 정육면체의 중심을 (0, 0, 0)으로 정의했기 때문에 "(1, 2, 3)에 위치한 정육면체"라고 말하면 곧 "중심이 (1, 2, 3)인 정육면체"를 뜻하게 됩니다.
+
+모델 공간에서 정의된 정점에 인스턴스의 평행 이동을 적용하고 나면, 변환된 정점은 이제 장면 전체의 좌표계로 표현됩니다. 이 좌표계를 __월드 공간__(world space)이라고 부릅니다.
+
+모델 공간을 정의하는 절대적인 규칙은 없으며, 애플리케이션의 필요에 따라 결정하면 됩니다. 예를 들어 사람 모델이라면 좌표계의 원점을 발바닥에 두는 것이 합리적일 것입니다.
+
+<<fig-two_cubes>>은 정육면체 모델의 인스턴스 두 개를 배치한 간단한 장면입니다.
+
+[[fig-two_cubes]]
+.같은 정육면체 모델의 인스턴스 두 개를 서로 다른 위치에 배치한 장면
+image::raster-07.png[같은 정육면체 모델의 인스턴스 두 개를 서로 다른 위치에 배치한 장면]
+
+[TIP]
+====
+이 절에서 구현한 인스턴스 렌더링의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/instances-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+=== 모델 변환
+
+위에서 정의한 장면 표현은 아직 유연성이 부족합니다. 정육면체의 __위치__만 지정할 수 있으므로, 정육면체를 아무리 많이 배치해도 전부 똑같은 방향을 바라보게 됩니다. 일반적으로는 인스턴스를 더 자유롭게 제어하고 싶습니다. 위치뿐 아니라 방향(회전)과 크기(스케일)도 지정할 수 있어야 합니다.
+
+개념적으로 __모델 변환__(model transform)은 세 가지 요소로 정의할 수 있습니다. 크기 조절(scaling) 배율, 모델 공간의 원점을 중심으로 한 회전(rotation), 그리고 장면 속 특정 위치로의 평행 이동(translation)입니다.
+
+[source]
+----
+instance {
+    model = cube
+    transform {
+        scale = 1.5
+        rotation = <Y축을 기준으로 45도 회전>
+        translation = (1, 2, 3)
+    }
+}
+----
+
+<<lst-render_instance>>의 알고리즘을 확장해 이 새로운 변환들을 지원하도록 만들 수 있습니다. 다만 변환을 __적용하는 순서__가 매우 중요합니다. 특히 **평행 이동은 반드시 맨 마지막에 수행해야 합니다**. 대부분 인스턴스를 모델 공간의 원점을 기준으로 회전하고 크기를 조절하고 싶기 때문에, 월드 공간으로 옮기기 전에 회전과 크기 조절을 먼저 끝내야 하는 것입니다.
+
+순서에 따른 결과 차이를 확인하기 위해 <<fig-cube_rotate_translate>>을 살펴봅시다. 원점을 기준으로 latexmath:[45^\circ] 회전한 다음 Z축 방향으로 평행 이동한 결과입니다.
+
+[[fig-cube_rotate_translate]]
+.회전을 먼저 적용하고 평행 이동을 적용한 결과
+image::r13-rotate-translate.png[회전을 먼저 적용하고 평행 이동을 적용한 결과]
+
+반면 <<fig-cube_translate_rotate>>은 평행 이동을 먼저 적용하고 그다음에 회전을 적용한 결과입니다.
+
+[[fig-cube_translate_rotate]]
+.평행 이동을 먼저 적용하고 회전을 적용한 결과
+image::r13-translate-rotate.png[평행 이동을 먼저 적용하고 회전을 적용한 결과]
+
+엄밀히 말하면, 회전 후 평행 이동을 수행한 결과와 똑같은 결과를 내는 (원점이 아닌 다른 점을 기준으로 한) 평행 이동 후 회전 조합을 찾을 수는 있습니다. 하지만 첫 번째 순서로 변환을 표현하는 쪽이 훨씬 자연스럽습니다.
+
+이제 크기 조절, 회전, 평행 이동을 모두 지원하는 새로운 ``RenderInstance`` 함수를 작성할 수 있습니다(<<lst-render_instance_generic>>).
+
+[[lst-render_instance_generic]]
+.서로 다른 변환을 가진 여러 물체의 인스턴스를 렌더링하는 알고리즘
+[source]
+----
+RenderInstance(instance) {
+    projected = []
+    model = instance.model
+    for V in model.vertices {
+        V' = ApplyTransform(V, instance.transform)
+        projected.append(ProjectVertex(V'))
+    }
+    for T in model.triangles {
+        RenderTriangle(T, projected)
+    }
+}
+----
+
+``ApplyTransform`` 함수는 <<lst-apply_transform>>과 같습니다.
+
+[[lst-apply_transform]]
+.정점에 변환을 올바른 순서로 적용하는 함수
+[source]
+----
+ApplyTransform(vertex, transform) {
+    scaled = Scale(vertex, transform.scale)
+    rotated = Rotate(scaled, transform.rotation)
+    translated = Translate(rotated, transform.translation)
+    return translated
+}
+----
+
+=== 카메라 변환
+
+앞 절들에서는 장면 속 여러 위치에 모델의 인스턴스를 배치하는 방법을 살펴보았습니다. 이번 절에서는 장면 안에서 카메라를 이동하고 회전하는 방법을 알아보겠습니다.
+
+여러분이 텅 빈 좌표계 한가운데 떠 있는 카메라라고 상상해 보십시오. 갑자기 바로 눈앞에 빨간 정육면체가 나타납니다(<<fig-cm_redcube_1>>).
+
+[[fig-cm_redcube_1]]
+.카메라 앞에 나타난 빨간 정육면체
+image::camera-movement-redcube-1.png[카메라 앞에 나타난 빨간 정육면체]
+
+1초 뒤, 정육면체가 여러분 쪽으로 1단위만큼 다가옵니다(<<fig-cm_redcube_2>>).
+
+[[fig-cm_redcube_2]]
+.카메라 쪽으로 다가오는 빨간 정육면체... 정말 그럴까요?
+image::camera-movement-redcube-2.png[카메라 쪽으로 다가오는 빨간 정육면체... 정말 그럴까요?]
+
+그런데 정말 정육면체가 여러분 쪽으로 1단위 다가온 걸까요? 아니면 여러분이 정육면체 쪽으로 1단위 다가간 걸까요? 주변에 기준점이 전혀 없고 좌표계도 눈에 보이지 않으므로, 보이는 화면만으로는 구분할 방법이 없습니다. 두 경우 모두 정육면체와 카메라의 __상대적__ 위치가 완전히 똑같기 때문입니다(<<fig-relative_translation>>).
+
+[[fig-relative_translation]]
+.좌표계가 보이지 않으면 물체가 움직였는지 카메라가 움직였는지 구분할 수 없습니다.
+image::camera-movement-1.png[좌표계가 보이지 않으면 물체가 움직였는지 카메라가 움직였는지 구분할 수 없습니다.]
+
+이번에는 정육면체가 여러분 주위를 시계 방향으로 latexmath:[45^\circ] 공전합니다. 정말 그럴까요? 어쩌면 여러분이 반시계 방향으로 latexmath:[45^\circ] 회전한 것일 수도 있습니다. 역시 구분할 방법이 없습니다(<<fig-relative_rotation>>).
+
+[[fig-relative_rotation]]
+.좌표계가 보이지 않으면 물체가 회전했는지 카메라가 회전했는지 구분할 수 없습니다.
+image::camera-movement-2.png[좌표계가 보이지 않으면 물체가 회전했는지 카메라가 회전했는지 구분할 수 없습니다.]
+
+이 사고 실험이 보여 주는 핵심은 명확합니다. 고정된 장면 속에서 카메라를 움직이는 것과, 카메라를 고정해 둔 채 장면을 반대 방향으로 회전하고 평행 이동시키는 것 사이에는 아무런 차이가 없습니다!
+
+이 다분히 자기중심적인 세계관의 장점은, 카메라를 원점에 고정하고 latexmath:[\vec{Z_+}] 방향을 바라보게 유지함으로써 앞 장에서 유도한 투영 방정식을 조금도 수정하지 않고 그대로 쓸 수 있다는 점입니다. 이렇게 카메라를 기준으로 한 좌표계를 __카메라 공간__(camera space)이라고 부릅니다.
+
+카메라에도 평행 이동과 회전으로 이루어진 변환이 있다고 가정합시다. 카메라의 시점에서 장면을 렌더링하려면 장면의 모든 정점에 카메라 변환의 __역변환__을 적용하면 됩니다.
+
+[stem]
+++++
+V_{translated} = V_{scene} - camera.translation
+++++
+
+[stem]
+++++
+V_{cam\_space} = inverse(camera.rotation) \cdot V_{translated}
+++++
+
+[stem]
+++++
+V_{projected} = perspective\_projection(V_{cam\_space})
+++++
+
+여기서 회전은 회전 행렬로 표현합니다. 이에 대한 자세한 내용은 <<app-linear-algebra, 부록(선형대수)>>을 참고하십시오.
+
+=== 변환 행렬
+
+이제 장면 안에서 카메라와 인스턴스를 모두 자유롭게 움직일 수 있게 되었으니, 한 걸음 물러서서 모델 공간의 정점 latexmath:[V_{model}]이 캔버스 위의 점 latexmath:[(cx, cy)]로 투영되기까지 거치는 모든 과정을 정리해 봅시다.
+
+먼저 모델 공간에서 월드 공간으로 가기 위해 모델 변환을 적용합니다.
+
+[stem]
+++++
+V_{model\_scaled} = instance.scale \cdot V_{model}
+++++
+
+[stem]
+++++
+V_{model\_rotated} = instance.rotation \cdot V_{model\_scaled}
+++++
+
+[stem]
+++++
+V_{world} = V_{model\_rotated} + instance.translation
+++++
+
+다음으로 월드 공간에서 카메라 공간으로 가기 위해 카메라 변환을 적용합니다.
+
+[stem]
+++++
+V_{translated} = V_{world} - camera.translation
+++++
+
+[stem]
+++++
+V_{camera} = inverse(camera.rotation) \cdot V_{translated}
+++++
+
+그다음 원근 투영 방정식을 적용해 뷰포트 좌표를 구합니다.
+
+[stem]
+++++
+v_x = {{V_{camera}x  \cdot  d} \over {V_{camera}z}}
+++++
+
+[stem]
+++++
+v_y = {{V_{camera}y  \cdot  d} \over {V_{camera}z}}
+++++
+
+마지막으로 뷰포트 좌표를 캔버스 좌표로 매핑합니다.
+
+[stem]
+++++
+c_x = {{v_x  \cdot  c_w} \over {v_w}}
+++++
+
+[stem]
+++++
+c_y = {{v_y  \cdot  c_h} \over {v_h}}
+++++
+
+보시다시피 정점 하나당 계산량도 많고 중간값도 상당히 많습니다. 이 모든 과정을 훨씬 간결하고 효율적인 형태로 줄일 수 있다면 얼마나 좋을까요?
+
+각 변환을 정점을 입력받아 변환된 정점을 반환하는 함수로 표현해 봅시다. latexmath:[C_T]와 latexmath:[C_R]을 각각 카메라의 평행 이동과 회전, latexmath:[I_R], latexmath:[I_S], latexmath:[I_T]를 인스턴스의 회전, 크기 조절, 평행 이동, latexmath:[P]를 원근 투영, latexmath:[M]을 뷰포트-캔버스 매핑이라고 하겠습니다. 원래 정점이 latexmath:[V]이고 캔버스 위의 점이 latexmath:[V\, ']이라면 위의 모든 식을 한 줄로 다음과 같이 쓸 수 있습니다.
+
+[stem]
+++++
+V\, ' = M(P(C_R^{-1}(C_T^{-1}(I_T(I_R(I_S(V)))))))
+++++
+
+이상적으로는 이 일련의 변환과 똑같은 일을 수행하면서도 훨씬 단순한 식을 갖는 단일 변환 latexmath:[F]를 만들고 싶습니다.
+
+[stem]
+++++
+F = M \cdot P \cdot C_R^{-1} \cdot C_T^{-1} \cdot I_T \cdot I_R \cdot I_S
+++++
+
+[stem]
+++++
+V\, ' = F(V)
+++++
+
+하지만 latexmath:[F]를 간단하게 표현하는 일은 그리 호락호락하지 않습니다. 가장 큰 걸림돌은 각 변환을 표현하는 방식이 제각각이라는 점입니다. 평행 이동은 점과 벡터의 덧셈, 회전은 행렬과 점의 곱셈, 크기 조절은 실수와 점의 곱셈, 원근 투영은 실수의 곱셈과 나눗셈으로 표현되어 있습니다. 만약 이 모든 변환을 **같은 방식**으로 표현할 수 있고, 그 표현 방식에 변환들을 하나로 합성하는 메커니즘까지 있다면 우리가 원하는 단순한 변환을 얻을 수 있을 것입니다.
+
+=== 동차 좌표
+
+latexmath:[A = (1, 2, 3)]이라는 표현을 생각해 봅시다. latexmath:[A]는 3D 점일까요, 아니면 3D 벡터일까요? latexmath:[A]가 쓰인 문맥을 모른다면 알 방법이 없습니다.
+
+여기에 네 번째 값 latexmath:[w]를 추가해 latexmath:[A]가 점인지 벡터인지 표시해 봅시다. latexmath:[w = 0]이면 벡터이고, latexmath:[w = 1]이면 점입니다. 그러면 점 latexmath:[A]는 latexmath:[A = (1, 2, 3, 1)]로, 벡터 latexmath:[\vec{A}]는 latexmath:[(1, 2, 3, 0)]으로 모호함 없이 표현할 수 있습니다.
+
+점과 벡터가 같은 표현 형식을 공유하기 때문에, 이 4성분 좌표를 __동차 좌표__(homogeneous coordinates)라고 부릅니다. 동차 좌표에는 훨씬 깊고 복잡한 기하학적 해석이 있지만 이 책의 범위를 벗어나므로, 여기서는 그저 아주 편리한 도구로 활용하겠습니다.
+
+동차 좌표로 표현된 점과 벡터를 연산하면 기하학적 해석과 정확히 일치하는 결과가 나옵니다. 예를 들어 두 점을 빼면 벡터가 됩니다.
+
+[stem]
+++++
+(8, 4, 2, 1) - (3, 2, 1, 1) = (5, 2, 1, 0)
+++++
+
+두 벡터를 더하면 또 다른 벡터가 됩니다.
+
+[stem]
+++++
+(0, 0, 1, 0) + (1, 0, 0, 0) = (1, 0, 1, 0)
+++++
+
+마찬가지로 점과 벡터를 더하면 점이 되고, 벡터에 스칼라를 곱하면 벡터가 되는 등 우리가 기대하는 대로 정확히 동작합니다.
+
+그렇다면 latexmath:[w] 값이 latexmath:[0]도 latexmath:[1]도 아닌 좌표는 무엇을 나타낼까요? 역시 점을 나타냅니다. 사실 3D 공간의 모든 점은 동차 좌표에서 무한히 많은 표현을 가집니다. 중요한 것은 각 좌표와 latexmath:[w] 값의 __비율__입니다. 예를 들어 latexmath:[(1, 2, 3, 1)]과 latexmath:[(2, 4, 6, 2)], 그리고 latexmath:[(-3, -6, -9, -3)]은 모두 같은 점을 나타냅니다.
+
+이 수많은 표현 중에서 latexmath:[w = 1]인 형태를 동차 좌표에서 점의 __정규 표현__(canonical representation)이라고 부릅니다. 다른 표현을 정규 표현이나 데카르트 좌표로 변환하는 방법은 아주 간단합니다.
+
+[stem]
+++++
+\begin{pmatrix} x \\ y \\ z \\ w \end{pmatrix} = \begin{pmatrix} x \over w \\[6pt] y  \over w \\[6pt] z \over w \\[6pt] 1 \end{pmatrix} \rightarrow \begin{pmatrix} x \over w \\[6pt] y  \over w \\[6pt] z \over w \end{pmatrix}
+++++
+
+이제 데카르트 좌표를 동차 좌표로, 그리고 다시 데카르트 좌표로 자유롭게 변환할 수 있게 되었습니다. 그런데 이것이 모든 변환을 하나의 표현으로 통일하는 데 어떻게 도움이 될까요?
+
+==== 동차 회전 행렬
+
+회전 행렬부터 시작해 봅시다. 데카르트 좌표계의 latexmath:[3 \times 3] 회전 행렬을 동차 좌표계의 latexmath:[4 \times 4] 회전 행렬로 바꾸는 것은 아주 쉽습니다. 점의 latexmath:[w] 좌표는 변하지 않아야 하므로, 오른쪽에 열을 하나, 아래쪽에 행을 하나 추가해 모두 0으로 채우고, latexmath:[w] 값을 그대로 유지하도록 오른쪽 아래 모서리에 latexmath:[1]을 넣으면 됩니다.
+
+[stem]
+++++
+\begin{pmatrix}
+A & B & C \\
+D & E & F \\
+G & H & I
+\end{pmatrix}
+\cdot
+\begin{pmatrix} x \\ y \\ z \end{pmatrix}
+=
+\begin{pmatrix} x' \\ y' \\ z' \end{pmatrix}
+\rightarrow
+\begin{pmatrix}
+A & B & C & 0 \\
+D & E & F & 0 \\
+G & H & I & 0 \\
+0 & 0 & 0 & 1
+\end{pmatrix}
+\cdot
+\begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix}
+=
+\begin{pmatrix} x' \\ y' \\ z' \\ 1 \end{pmatrix}
+++++
+
+==== 동차 크기 조절 행렬
+
+크기 조절 행렬 역시 동차 좌표에서 아주 간단하며, 회전 행렬과 똑같은 방식으로 만듭니다.
+
+[stem]
+++++
+\begin{pmatrix} S_x & 0 & 0 \\ 0 & S_y & 0 \\ 0 & 0 & S_z \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \end{pmatrix} = \begin{pmatrix} x \cdot S_x \\ y \cdot S_y \\ z \cdot S_z \end{pmatrix} \rightarrow \begin{pmatrix} S_x & 0 & 0 & 0 \\ 0 & S_y & 0 & 0 \\ 0 & 0 & S_z & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x \cdot S_x \\ y \cdot S_y \\ z \cdot S_z \\ 1 \end{pmatrix}
+++++
+
+==== 동차 평행 이동 행렬
+
+회전 행렬과 크기 조절 행렬은 쉬웠습니다. 데카르트 좌표에서도 이미 행렬 곱셈으로 표현되어 있었으므로 latexmath:[w] 좌표를 보존할 latexmath:[1]만 덧붙이면 되었습니다. 하지만 데카르트 좌표에서 덧셈으로 표현했던 평행 이동은 어떻게 해야 할까요?
+
+우리가 찾고자 하는 것은 다음 식을 만족하는 latexmath:[4 \times 4] 행렬입니다.
+
+[stem]
+++++
+\begin{pmatrix} T_x \\ T_y \\ T_z \\ 0 \end{pmatrix} + \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} A & B & C & D \\ E & F & G & H \\ I & J & K & L \\ M & N & O & P \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x + T_x \\ y + T_y \\ z + T_z \\ 1 \end{pmatrix}
+++++
+
+먼저 latexmath:[x + T_x]를 얻는 데 집중해 봅시다. 이 값은 행렬의 첫 번째 행과 점을 곱한 결과입니다.
+
+[stem]
+++++
+\begin{pmatrix} A & B & C & D \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = x + T_x
+++++
+
+벡터 곱셈을 전개하면 다음과 같습니다.
+
+[stem]
+++++
+Ax + By + Cz + D = x + T_x
+++++
+
+여기서 latexmath:[A = 1], latexmath:[B = C = 0], latexmath:[D = T_x]임을 바로 알 수 있습니다.
+
+나머지 좌표에도 똑같은 추론을 적용하면 평행 이동에 대한 다음과 같은 행렬 표현을 얻습니다.
+
+[stem]
+++++
+\begin{pmatrix} T_x \\ T_y \\ T_z \\ 0 \end{pmatrix} + \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} 1 & 0 & 0 & T_x \\ 0 & 1 & 0 & T_y \\ 0 & 0 & 1 & T_z \\ 0 & 0 & 0 & 1 \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x + T_x \\ y + T_y \\ z + T_z \\ 1 \end{pmatrix}
+++++
+
+==== 동차 투영 행렬
+
+덧셈과 곱셈은 본질적으로 행렬과 벡터의 곱셈 자체가 덧셈과 곱셈으로 이루어져 있으므로 표현하기가 쉽습니다. 하지만 원근 투영 방정식에는 latexmath:[z]로 나누는 나눗셈이 들어 있습니다. 이것은 어떻게 표현할 수 있을까요?
+
+latexmath:[z]로 나누는 것은 latexmath:[1/z]을 곱하는 것과 같으니 행렬 안에 latexmath:[1/z]을 넣으면 되지 않을까 싶을 수도 있습니다. 하지만 대체 __어느 점의__ latexmath:[z] 좌표를 넣어야 할까요? 이 투영 행렬은 __모든__ 입력 점에 대해 동작해야 하므로, 특정 점의 latexmath:[z] 좌표를 행렬에 고정해 넣을 수는 없습니다.
+
+다행히 동차 좌표에는 나눗셈이 딱 한 번 등장합니다. 바로 데카르트 좌표로 되돌릴 때 latexmath:[w] 좌표로 나누는 과정입니다. 원래 점의 latexmath:[z] 좌표가 "투영된" 점의 latexmath:[w] 좌표로 들어가도록 만들 수 있다면, 데카르트 좌표로 되돌리는 순간 우리가 원하던 투영된 latexmath:[x]와 latexmath:[y]를 얻게 됩니다!
+
+[stem]
+++++
+\begin{pmatrix} A & B & C & D \\ E & F & G & H \\ I & J & K & L \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x \cdot d \\ y \cdot d \\ z \end{pmatrix} \rightarrow \begin{pmatrix} x \cdot d \over z \\[6pt] y \cdot d  \over z \end{pmatrix}
+++++
+
+이 행렬은 크기가 latexmath:[3 \times 4]입니다. 4성분 벡터(동차 좌표로 표현된 변환된 3D 점)와 곱하면 3성분 벡터(동차 좌표로 표현된 투영된 2D 점)가 나오고, 이를 latexmath:[w]로 나누어 2D 데카르트 좌표로 변환하면 정확히 우리가 찾던 latexmath:[x']과 latexmath:[y'] 값을 얻습니다. 여기서 빠져 있는 latexmath:[z']은 정의상 항상 latexmath:[d]와 같습니다.
+
+평행 이동 행렬을 유도했을 때와 같은 추론을 적용하면 원근 투영을 다음과 같이 행렬로 표현할 수 있습니다.
+
+[stem]
+++++
+\begin{pmatrix} d & 0 & 0 & 0 \\ 0 & d & 0 & 0 \\ 0 & 0 & 1 & 0 \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x \cdot d \\ y \cdot d \\ z \end{pmatrix} \rightarrow \begin{pmatrix} x \cdot d \over z \\[6pt] y \cdot d  \over z  \end{pmatrix}
+++++
+
+==== 동차 뷰포트-캔버스 행렬
+
+마지막 단계는 뷰포트에 투영된 점을 캔버스로 매핑하는 것입니다. 이는 단순히 latexmath:[S_x = {c_w \over v_w}], latexmath:[S_y = {c_h \over v_h}]인 2D 크기 조절 변환입니다. 따라서 행렬은 다음과 같습니다.
+
+[stem]
+++++
+\begin{pmatrix} c_w \over v_w & 0 & 0 \\ 0 & c_h \over v_h & 0 \\ 0 & 0 & 1 \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \end{pmatrix} = \begin{pmatrix} x \cdot c_w \over v_w \\[6pt] y \cdot c_h \over v_h \\[6pt] z \end{pmatrix}
+++++
+
+사실 이 행렬을 투영 행렬과 합쳐서 하나의 간단한 3D-캔버스 행렬로 만들 수도 있습니다.
+
+[stem]
+++++
+\begin{pmatrix} d \cdot cw \over vw & 0 & 0 & 0 \\ 0 & d \cdot ch \over vh & 0 & 0 \\ 0 & 0 & 1 & 0 \end{pmatrix}  \cdot  \begin{pmatrix} x \\ y \\ z \\ 1 \end{pmatrix} = \begin{pmatrix} x \cdot d \cdot cw \over vw \\[6pt] y \cdot d \cdot ch \over vh \\[6pt] z \end{pmatrix} \rightarrow \begin{pmatrix} ({x \cdot d \over z})({cw \over vw}) \\[6pt] ({y \cdot d  \over z})({ch \over vh})  \end{pmatrix}
+++++
+
+=== 변환 행렬 다시 살펴보기
+
+이 모든 작업을 거친 끝에, 모델 정점 latexmath:[V]를 캔버스 픽셀 latexmath:[V\, ']으로 변환하는 데 필요한 모든 연산을 행렬로 표현할 수 있게 되었습니다. 게다가 대응하는 행렬들을 서로 곱해 변환들을 합성할 수도 있습니다. 따라서 전체 변환 시퀀스를 단 하나의 행렬로 나타낼 수 있습니다.
+
+[stem]
+++++
+F = M \cdot P \cdot C_R^{-1} \cdot C_T^{-1} \cdot I_T \cdot I_R \cdot I_S
+++++
+
+이제 정점을 변환하는 일은 그저 다음 행렬-점 곱셈을 한 번 계산하는 것으로 끝납니다.
+
+[stem]
+++++
+V\, ' = F \cdot V
+++++
+
+더 나아가 이 변환을 세 부분으로 나눌 수 있습니다.
+
+[stem]
+++++
+M_{Projection} = M \cdot P
+++++
+
+[stem]
+++++
+M_{Camera} = C_R^{-1} \cdot C_T^{-1}
+++++
+
+[stem]
+++++
+M_{Model} = I_T \cdot I_R \cdot I_S
+++++
+
+[stem]
+++++
+F = M_{Projection} \cdot M_{Camera} \cdot M_{Model}
+++++
+
+이 행렬들은 모든 정점마다 매번 처음부터 다시 계산할 필요가 없습니다(애초에 행렬을 사용하는 이유가 바로 그것입니다). 행렬 곱셈에는 결합법칙이 성립하므로, 변하지 않는 부분은 그대로 재사용할 수 있습니다.
+
+latexmath:[M_{Projection}]은 거의 변하지 않습니다. 뷰포트의 크기와 캔버스의 크기에만 의존하기 때문입니다. 캔버스 크기는 예를 들어 애플리케이션이 창 모드에서 전체 화면 모드로 전환될 때만 바뀌고, 뷰포트 크기는 카메라의 시야각(FOV)이 바뀔 때만 변하는데 이는 그리 자주 일어나는 일이 아닙니다.
+
+latexmath:[M_{Camera}]는 매 프레임 바뀔 수 있습니다. 카메라의 위치와 방향에 의존하므로 카메라가 이동하거나 회전할 때마다 다시 계산해야 합니다. 하지만 한 번 계산해 두면 그 프레임에 그려지는 모든 물체에 대해 동일하게 유지되므로, 프레임당 많아야 한 번만 계산하면 됩니다.
+
+latexmath:[M_{Model}]은 장면 속 인스턴스마다 다릅니다. 그러나 움직이지 않는 인스턴스(예: 나무나 건물)라면 시간이 지나도 변하지 않으므로 한 번만 계산해서 장면에 저장해 둘 수 있습니다. 반면 움직이는 물체(예: 레이싱 게임의 자동차)는 움직일 때마다(아마도 매 프레임마다) 다시 계산해야 합니다.
+
+변환 행렬을 사용한 장면 렌더링의 고수준 의사코드는 <<lst-render_scene>>과 같습니다.
+
+[[lst-render_scene]]
+.변환 행렬을 사용해 장면을 렌더링하는 알고리즘
+[source]
+----
+RenderModel(model, transform) {
+    projected = []
+    for V in model.vertices {
+        projected.append(ProjectVertex(transform * V))
+    }
+    for T in model.triangles {
+        RenderTriangle(T, projected)
+    }
+}
+
+RenderScene() {
+    M_camera = MakeCameraMatrix(camera.position, camera.orientation)
+
+    for I in scene.instances {
+        M = M_camera * I.transform
+        RenderModel(I.model, M)
+    }
+}
+----
+
+이제 서로 다른 모델의 인스턴스 여러 개가 이동하거나 회전하는 장면을 그릴 수 있고, 카메라 역시 장면 곳곳을 자유롭게 누빌 수 있습니다. <<fig-raster08>>은 정육면체 모델의 인스턴스 두 개에 서로 다른 변환(평행 이동과 회전 포함)을 적용하고, 평행 이동 및 회전된 카메라로 렌더링한 장면입니다.
+
+[[fig-raster08]]
+.서로 다른 인스턴스 변환을 가진 정육면체 모델 인스턴스 두 개와 변환된 카메라로 렌더링한 장면
+image::raster-08.png[서로 다른 인스턴스 변환을 가진 정육면체 모델 인스턴스 두 개와 변환된 카메라로 렌더링한 장면]
+
+[TIP]
+====
+이 절에서 구현한 변환 행렬 기반 렌더링의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/transforms-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+=== 요약
+
+이번 장에서는 정말 많은 내용을 다루었습니다. 먼저 삼각형으로 이루어진 모델을 표현하는 방법을 살펴보고, 앞 장에서 유도한 원근 투영 방정식을 모델 전체에 적용해 추상적인 3D 모델을 화면 위에 나타내는 방법을 알아보았습니다.
+
+다음으로는 모델 자체를 여러 번 복제하지 않고도 같은 모델의 인스턴스를 장면에 여러 개 배치하는 방법을 개발했습니다. 그리고 지금까지 발목을 잡았던 제약 하나를 풀어냈습니다. 이제 카메라는 더 이상 좌표계 원점에 고정되어 latexmath:[\vec{Z+}] 방향만 바라볼 필요가 없습니다.
+
+마지막으로 정점에 적용해야 하는 모든 변환을 동차 좌표의 행렬 곱셈으로 표현하는 방법을 익혔습니다. 덕분에 연속된 수많은 변환을 단 세 개의 행렬—원근 투영과 뷰포트-캔버스 매핑용 행렬, 인스턴스 변환 행렬, 카메라 변환 행렬—로 압축하여 장면 렌더링에 필요한 계산량을 크게 줄일 수 있었습니다.
+
+이로써 장면을 표현하는 유연성이 크게 높아졌고 카메라도 자유롭게 움직일 수 있게 되었지만, 여전히 중요한 한계 두 가지가 남아 있습니다. 첫째, 카메라를 움직일 수 있게 되면서 물체가 카메라 뒤쪽에 놓이는 상황이 생길 수 있고, 이는 온갖 문제를 일으킵니다. 둘째, 렌더링 결과가 아직 그리 멋지지 않습니다. 여전히 와이어프레임 이미지일 뿐이기 때문입니다.
+
+참고로 실용적인 이유에서 이 책의 나머지 부분에서는 전체 투영 행렬을 그대로 사용하지 않습니다. 대신 모델 변환과 카메라 변환을 따로 적용한 뒤, 그 결과를 다음과 같이 데카르트 좌표로 변환해 투영합니다.
+
+[stem]
+++++
+x' = {x \cdot d \cdot cw \over z \cdot vw}
+++++
+
+[stem]
+++++
+y' = {y \cdot d \cdot ch \over z \cdot vh}
+++++
+
+이렇게 하면 점들을 투영하기 전에 행렬 변환으로는 표현할 수 없는 몇 가지 3D 연산을 추가로 수행할 수 있습니다.
+
+다음 장에서는 화면에 보이지 않아야 할 물체들을 처리하는 방법을 다루고, 그 이후 책의 나머지 부분에서는 렌더링된 물체를 훨씬 더 그럴듯하게 보이도록 다듬어 나가겠습니다.

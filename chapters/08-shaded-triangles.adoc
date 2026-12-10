@@ -1,0 +1,184 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[ch-08-shaded-triangles]]
+== 셰이딩된 삼각형
+
+앞 장에서는 단색으로 채워진 삼각형을 그리는 알고리즘을 개발했습니다. 이번 장의 목표는 __셰이딩된__(shaded) 삼각형, 즉 색상 그라데이션으로 채워진 삼각형을 그리는 것입니다.
+
+=== 문제 정의하기
+
+하나의 색상을 다양한 __명암__(shade)으로 표현하여 삼각형 내부를 채우려 합니다. 완성되면 <<fig-shaded_triangle>>과 같은 모습이 됩니다.
+
+우리가 그리려는 대상을 좀 더 엄밀하게 정의해 봅시다. 이를 위해 각 정점에 실수 값 latexmath:[h]를 부여하고, 이 값이 해당 정점에서의 색상 세기를 나타낸다고 정하겠습니다. latexmath:[h]는 latexmath:[[0.0, 1.0\]] 범위의 값을 가지며, latexmath:[0.0]은 가장 어두운 명암(즉, 검은색)을, latexmath:[1.0]은 가장 밝은 명암(흰색이 아니라 **원래 색상**입니다!)을 나타냅니다.
+
+[[fig-shaded_triangle]]
+.셰이딩된 삼각형
+image::raster-04.png[셰이딩된 삼각형]
+
+삼각형의 기본 색상 latexmath:[C]와 특정 픽셀에서의 세기 latexmath:[h]가 주어졌을 때, 해당 픽셀의 정확한 명암 색상은 채널별로 곱해서 계산합니다. 즉, latexmath:[C_h = (R_C \cdot h, G_C \cdot h, B_C \cdot h)]입니다. 따라서 latexmath:[h = 0.0]이면 순수한 검은색, latexmath:[h = 1.0]이면 원래 색상 latexmath:[C], latexmath:[h = 0.5]이면 원래 색상보다 밝기가 절반인 색상이 됩니다.
+
+=== 변의 셰이딩 계산하기
+
+셰이딩된 삼각형을 그리려면 삼각형 내부의 모든 픽셀에 대해 latexmath:[h] 값을 구하고, 그에 해당하는 명암 색상을 계산해 픽셀을 칠하기만 하면 됩니다. 간단합니다!
+
+하지만 지금 시점에서 우리가 알고 있는 것은 직접 지정해 준 세 정점의 latexmath:[h] 값뿐입니다. 삼각형 나머지 영역의 latexmath:[h] 값은 어떻게 계산할까요?
+
+먼저 삼각형의 변부터 시작해 봅시다. 변 latexmath:[AB]를 생각해 보십시오. 우리는 latexmath:[h_A]와 latexmath:[h_B]를 알고 있습니다. 그러면 latexmath:[AB]의 중점 latexmath:[M]에서는 어떤 값이 되어야 할까요? latexmath:[A]에서 latexmath:[B]로 갈수록 세기가 매끄럽게 변하기를 원하므로, latexmath:[h_M]은 latexmath:[h_A]와 latexmath:[h_B] 사이의 값이어야 합니다. latexmath:[M]이 latexmath:[AB]의 정중앙에 있으니, latexmath:[h_M] 역시 latexmath:[h_A]와 latexmath:[h_B]의 정중앙 값, 즉 두 값의 평균으로 삼는 것이 자연스럽지 않을까요?
+
+좀 더 형식적으로 표현하자면, 각 점 latexmath:[P]에 세기 값 latexmath:[h]를 대응시키는 함수 latexmath:[h = f(P)]가 있고, 우리는 latexmath:[A]와 latexmath:[B]에서의 함숫값인 latexmath:[h(A) = h_A]와 latexmath:[h(B) = h_B]를 알고 있습니다. 그리고 이 함수가 매끄럽기를 바랍니다. latexmath:[h = f(P)]에 대해 그 외에 아는 정보가 없으므로, 알고 있는 조건과 모순되지 않는 함수라면 무엇이든 선택할 수 있습니다. 가장 좋은 선택은 선형 함수입니다(<<fig-linear_function>>).
+
+[[fig-linear_function]]
+.latexmath:[h(A)]와 latexmath:[h(B)]에 대해 알려진 조건에 부합하는 선형 함수 latexmath:[h(P)]
+image::r11-linear-function.png[h(A)와 h(B)에 대해 알려진 조건에 부합하는 선형 함수 h(P)]
+
+이 상황은 앞 장에서 다룬 문제와 묘하게 닮았습니다. 앞 장에서는 선형 함수 latexmath:[x = f(y)]에 대해 삼각형 정점에서의 값을 알고 있었고, 삼각형 변을 따라 latexmath:[x] 값을 계산하고자 했습니다. 변을 따라 latexmath:[h] 값을 계산하는 방법도 아주 비슷합니다. latexmath:[y]를 독립 변수(우리가 알고 있는 값), latexmath:[h]를 종속 변수(우리가 구하려는 값)로 두고 ``Interpolate``를 호출하면 됩니다.
+
+[source]
+----
+x01 = Interpolate(y0, x0, y1, x1)
+h01 = Interpolate(y0, h0, y1, h1)
+
+x12 = Interpolate(y1, x1, y2, x2)
+h12 = Interpolate(y1, h1, y2, h2)
+
+x02 = Interpolate(y0, x0, y2, x2)
+h02 = Interpolate(y0, h0, y2, h2)
+----
+
+다음으로 앞 장에서는 두 "짧은" 변의 latexmath:[x] 배열을 이어 붙인 뒤, ``x02``와 ``x012`` 중 어느 쪽이 ``x_left``이고 어느 쪽이 ``x_right``인지 판별했습니다. 여기서도 latexmath:[h] 벡터에 똑같은 작업을 수행합니다.
+
+단, 어느 쪽이 왼쪽이고 어느 쪽이 오른쪽인지는 항상 latexmath:[x] 값을 기준으로 판별해야 하며, latexmath:[h] 값은 그저 그 결과를 "따라가야" 합니다. latexmath:[x]와 latexmath:[h]는 화면 위 실제 점들의 속성이므로 왼쪽과 오른쪽 값을 제멋대로 뒤섞어서는 안 됩니다.
+
+이를 코드로 작성하면 다음과 같습니다.
+
+[source]
+----
+// 두 짧은 변을 이어 붙인다
+remove_last(x01)
+x012 = x01 + x12
+
+remove_last(h01)
+h012 = h01 + h12
+
+// 어느 쪽이 왼쪽이고 어느 쪽이 오른쪽인지 판별한다
+m = floor(x012.length / 2)
+if x02[m] < x012[m] {
+    x_left = x02
+    h_left = h02
+
+    x_right = x012
+    h_right = h012
+} else {
+    x_left = x012
+    h_left = h012
+
+    x_right = x02
+    h_right = h02
+}
+----
+
+앞 장의 해당 코드(<<lst-draw_filled_triangle>>)와 거의 똑같습니다. ``x`` 벡터에 어떤 작업을 할 때마다 대응하는 ``h`` 벡터에도 똑같은 작업을 해 준다는 점만 다릅니다.
+
+=== 내부 셰이딩 계산하기
+
+마지막 단계는 실제 수평 선분을 그리는 것입니다. 각 수평 선분마다 앞 장에서처럼 ``x_left``와 ``x_right``를 알고 있으며, 이제는 ``h_left``와 ``h_right``도 알고 있습니다. 하지만 이번에는 왼쪽에서 오른쪽으로 순회하며 모든 픽셀을 기본 색상으로 칠하기만 해서는 안 됩니다. 선분의 __모든 픽셀__마다 latexmath:[h] 값을 계산해야 합니다.
+
+여기서도 latexmath:[h]가 latexmath:[x]에 따라 선형적으로 변한다고 가정하고 ``Interpolate``를 사용해 각 값을 계산할 수 있습니다. 이때 독립 변수는 latexmath:[x]이며, 현재 셰이딩하려는 수평 선분의 ``x_left``에서 ``x_right``까지 변합니다. 종속 변수는 latexmath:[h]이며, ``x_left``와 ``x_right``에 대응하는 값은 각각 그 선분의 ``h_left``와 ``h_right``입니다.
+
+[source]
+----
+x_left_this_y = x_left[y - y0]
+h_left_this_y = h_left[y - y0]
+
+x_right_this_y = x_right[y - y0]
+h_right_this_y = h_right[y - y0]
+
+h_segment = Interpolate(x_left_this_y, h_left_this_y,
+                        x_right_this_y, h_right_this_y)
+----
+
+조금 더 간결하게 쓰면 다음과 같습니다.
+
+[source]
+----
+h_segment = Interpolate(x_left[y - y0], h_left[y - y0],
+                        x_right[y - y0], h_right[y - y0])
+----
+
+이제 각 픽셀의 색상을 계산해서 칠하기만 하면 끝입니다! <<lst-draw_shaded_triangle>>은 ``DrawShadedTriangle``의 전체 의사코드입니다.
+
+[[lst-draw_shaded_triangle]]
+.셰이딩된 삼각형을 그리는 함수
+[source]
+----
+DrawShadedTriangle (P0, P1, P2, color) {
+   ❶// y0 <= y1 <= y2가 되도록 정점을 정렬한다
+    if y1 < y0 { swap(P1, P0) }
+    if y2 < y0 { swap(P2, P0) }
+    if y2 < y1 { swap(P2, P1) }
+
+    // 삼각형 변의 x 좌표와 h 값을 계산한다
+    x01 = Interpolate(y0, x0, y1, x1)
+    h01 = Interpolate(y0, h0, y1, h1)
+
+    x12 = Interpolate(y1, x1, y2, x2)
+    h12 = Interpolate(y1, h1, y2, h2)
+
+    x02 = Interpolate(y0, x0, y2, x2)
+    h02 = Interpolate(y0, h0, y2, h2)
+
+    // 두 짧은 변을 이어 붙인다
+    remove_last(x01)
+    x012 = x01 + x12
+
+    remove_last(h01)
+    h012 = h01 + h12
+
+    // 어느 쪽이 왼쪽이고 어느 쪽이 오른쪽인지 판별한다
+    m = floor(x012.length / 2)
+    if x02[m] < x012[m] {
+        x_left = x02
+        h_left = h02
+
+        x_right = x012
+        h_right = h012
+    } else {
+        x_left = x012
+        h_left = h012
+
+        x_right = x02
+        h_right = h02
+    }
+
+    // 수평 선분들을 그린다
+   ❷for y = y0 to y2 {
+        x_l = x_left[y - y0]
+        x_r = x_right[y - y0]
+
+       ❸h_segment = Interpolate(x_l, h_left[y - y0], x_r, h_right[y - y0])
+        for x = x_l to x_r {
+           ❹shaded_color = color * h_segment[x - x_l]
+            canvas.PutPixel(x, y, shaded_color)
+        }
+    }
+}
+----
+
+이 함수의 의사코드는 앞 장에서 만든 함수(<<lst-draw_filled_triangle>>)와 매우 비슷합니다. 수평 선분 반복문 ❷ 이전까지는 위에서 설명한 대로 latexmath:[x] 벡터와 latexmath:[h] 벡터를 같은 방식으로 처리합니다. 반복문 안에서는 현재 수평 선분의 모든 픽셀에 대한 latexmath:[h] 값을 구하기 위해 ``Interpolate``를 한 번 더 호출합니다 ❸. 마지막으로 안쪽 반복문에서 보간된 latexmath:[h] 값을 사용해 각 픽셀의 색상을 계산합니다 ❹.
+
+이전과 마찬가지로 삼각형의 정점을 정렬하고 있다는 점에 주목하십시오 ❶. 다만 이제부터는 정점과 그 속성(예: 세기 값 latexmath:[h])을 분리할 수 없는 하나의 묶음으로 취급합니다. 즉, 두 정점의 좌표를 맞바꿀 때는 해당 정점들의 속성도 함께 맞바꾸어야 합니다.
+
+[TIP]
+====
+이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/gradient-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+=== 요약
+
+이 장에서는 앞 장에서 개발한 삼각형 그리기 코드를 확장해 매끄럽게 셰이딩된 삼각형을 지원하도록 만들었습니다. 세 정점 모두의 latexmath:[h] 값을 1.0으로 지정하면 여전히 단색 삼각형을 그리는 데에도 이 함수를 그대로 쓸 수 있습니다.
+
+사실 이 알고리즘의 핵심 아이디어는 겉보기보다 훨씬 일반적입니다. latexmath:[h]가 색상의 세기라는 사실은 알고리즘의 "구조"에 아무런 영향을 주지 않습니다. 이 값에 의미를 부여하는 순간은 맨 마지막에 ``PutPixel``을 호출하기 직전뿐입니다. 다시 말해, 화면 위에서 선형적으로 변한다고 가정할 수 있는 정점의 __어떤 속성__(attribute)이든 이 알고리즘을 사용해 삼각형의 모든 픽셀에 대한 값을 계산할 수 있습니다.
+
+실제로 앞으로의 장들에서 삼각형의 시각적 품질을 높이는 데 이 알고리즘을 적극 활용할 것입니다. 그러니 다음으로 넘어가기 전에 이 알고리즘을 확실히 이해해 두는 것이 좋습니다.
+
+다만 다음 장에서는 잠깐 방향을 틀어 보겠습니다. 2D 캔버스에 삼각형을 그리는 법을 익혔으니, 이제 우리의 시선을 3차원으로 돌려 볼 차례입니다.

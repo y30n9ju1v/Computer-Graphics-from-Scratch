@@ -1,0 +1,13 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[dedication]]
+[dedication]
+== 헌사
+
+건축가이자 독학으로 프로그래밍을 익혀, 저를 이 길로 이끌어 주신 아버지(1947–2007)께 이 책을 바칩니다.
+
+.아버지와 두 살 반 무렵의 저, 그리고 ZX81(1983년 8월)
+image::aug1983.jpg[아버지와 두 살 반 무렵의 저 그리고 ZX81]
+
+.여섯 살 반 때 작성한, 기록으로 남아 있는 저의 첫 프로그램. ZX Spectrum+ 화면에 몇 개의 선을 그리는 코드입니다(1987년 7월).
+image::linias.jpeg[여섯 살 반 때 ZX Spectrum+로 작성한 첫 프로그램]

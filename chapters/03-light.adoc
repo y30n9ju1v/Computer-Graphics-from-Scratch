@@ -1,0 +1,524 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[ch-03-light]]
+== 빛
+
+이제 장면에 빛을 도입하여 렌더링 결과에 본격적인 "사실감"을 더해 보겠습니다. 빛은 방대하고 복잡한 주제이므로, 여기서는 우리의 목적에 충분할 만큼 단순화한 모델을 다룹니다. 이 모델은 대부분 현실 세계에서 빛이 동작하는 방식에서 영감을 얻었지만, 렌더링된 장면이 보기 좋게 나오도록 약간의 타협도 섞여 있습니다.
+
+먼저 계산을 수월하게 해 줄 몇 가지 단순화 가정을 세운 뒤, 점광원, 방향성 광원, 주변광이라는 세 가지 유형의 광원을 소개합니다. 그리고 장의 끝부분에서는 이 광원들이 물체 표면의 모습에 어떤 영향을 미치는지, 확산 반사와 경면 반사를 중심으로 살펴보겠습니다.
+
+=== 단순화 가정
+
+복잡도를 줄이기 위해 몇 가지 가정을 세우겠습니다. 첫째, 모든 빛은 흰색이라고 가정합니다. 이렇게 하면 빛의 **세기(intensity)**를 뜻하는 실수 하나, 즉 latexmath:[i]만으로 어떤 빛이든 표현할 수 있습니다. 색이 있는 빛을 시뮬레이션하는 것도 그리 어렵지는 않습니다(색 채널마다 세기 값을 하나씩 총 세 개 두고, 모든 색상과 조명 계산을 채널별로 수행하면 됩니다). 하지만 여기서는 논의를 단순하게 유지하기 위해 흰색 빛만 다루겠습니다.
+
+둘째, 대기의 영향은 무시합니다. 현실에서는 빛이 멀어질수록 어두워지는데, 공기 중에 떠다니는 입자들이 빛이 지나갈 때 그 일부를 흡수하기 때문입니다. 레이트레이서에서 이런 효과를 구현하는 일도 특별히 어렵지는 않지만, 단순함을 위해 생략하겠습니다. 따라서 우리의 장면에서는 거리가 멀어져도 빛의 밝기가 줄어들지 않습니다.
+
+=== 광원
+
+빛은 어딘가에서 나와야 합니다. 이 절에서는 서로 다른 세 가지 유형의 광원(light source)을 정의하겠습니다.
+
+==== 점광원
+
+**점광원(point light)**은 3D 공간의 고정된 한 점, 즉 광원의 **위치(position)**에서 빛을 방출합니다. 모든 방향으로 균일하게 빛을 내보내기 때문에 **전방향 광원(omnidirectional light)**이라고도 부릅니다. 따라서 점광원은 위치와 세기만으로 완전히 정의됩니다.
+
+전구는 점광원에 가까운 훌륭한 현실 사례입니다. 실제 전구가 정확히 한 점에서 빛을 내지도 않고 완벽한 전방향 광원도 아니지만, 꽤 정확한 근사라고 할 수 있습니다.
+
+장면 속 한 점 latexmath:[P]에서 광원 latexmath:[Q]를 향하는 방향 벡터를 latexmath:[\vec{L}]로 정의하겠습니다. **광원 벡터(light vector)**라고 부르는 이 벡터는 latexmath:[Q - P]로 계산할 수 있습니다. latexmath:[Q]는 고정되어 있지만 latexmath:[P]는 장면 속 어느 점이든 될 수 있으므로, <<fig-point-light>>에서 보듯 latexmath:[\vec{L}]은 장면의 점마다 달라집니다.
+
+[[fig-point-light]]
+.위치 latexmath:[Q]에 있는 점광원. latexmath:[\vec{\mathsf{L}}] 벡터는 점 latexmath:[P]마다 달라집니다.
+image::05-point-light.png[위치 Q에 있는 점광원]
+
+==== 방향성 광원
+
+점광원이 전구를 잘 근사한다면, 태양도 점광원으로 근사할 수 있을까요?
+
+이 질문은 꽤 까다로우며, 무엇을 렌더링하려느냐에 따라 답이 달라집니다. 태양계 규모라면 태양을 점광원으로 근사할 수 있습니다. 어쨌든 한 점에서 모든 방향으로 빛을 내보내니 조건에 부합하는 것처럼 보입니다.
+
+하지만 지구 위에서 벌어지는 장면을 렌더링한다면 좋은 근사가 아닙니다. 태양은 너무 멀리 떨어져 있어서 지구에 도달하는 모든 광선의 방향이 거의 완벽하게 같습니다. 장면 속 물체들로부터 아주, 아주, 아주 멀리 떨어진 점광원으로 이를 근사할 수도 있겠지만, 광원과 물체 사이의 거리가 물체들 사이의 거리보다 몇 자릿수나 커지기 때문에 수치 정밀도 오차가 발생하기 시작합니다.
+
+이런 상황을 더 깔끔하게 다루기 위해 **방향성 광원(directional light)**을 정의합니다. 방향성 광원 역시 점광원처럼 세기를 갖지만, 위치 대신 고정된 **방향(direction)**을 갖습니다. 지정된 방향의 무한히 먼 곳에 위치한 점광원이라고 생각하면 이해하기 쉽습니다.
+
+점광원의 경우 장면 속 모든 점 latexmath:[P]마다 서로 다른 광원 벡터 latexmath:[\vec{L}]을 계산해야 하지만, 방향성 광원에서는 latexmath:[\vec{L}]이 미리 주어집니다. 태양과 지구 예시에서 latexmath:[\vec{L}]은 __(태양의 중심) – (지구의 중심)__이 됩니다. <<fig-directional-light>>에 이 모습이 나타나 있습니다.
+
+[[fig-directional-light]]
+.방향성 광원. latexmath:[\vec{\mathsf{L}}] 벡터는 모든 점 latexmath:[P]에 대해 동일합니다.
+image::05-directional-light.png[방향성 광원]
+
+여기서 볼 수 있듯 방향성 광원의 광원 벡터는 장면 속 모든 점에서 똑같습니다. 점마다 광원 벡터가 달라지는 <<fig-point-light>>의 점광원과 비교해 보시기 바랍니다.
+
+==== 주변광
+
+현실 세계의 모든 빛은 점광원이나 방향성 광원으로 모델링할 수 있을까요? 대체로 그렇습니다. 그렇다면 이 두 종류의 광원만으로 장면을 충분히 밝힐 수 있을까요? 안타깝게도 그렇지 않습니다.
+
+달을 떠올려 보겠습니다. 달 근처에 있는 의미 있는 광원은 태양뿐입니다. 그래서 태양을 향한 달의 "앞면"은 빛을 모두 받지만, "뒷면"은 완전한 어둠 속에 잠깁니다. 지구에서 이 모습을 여러 각도로 바라보기 때문에 달의 "위상 변화"가 생깁니다.
+
+하지만 지구 위에서는 상황이 조금 다릅니다. 광원에서 빛을 직접 받지 않는 곳이라도 완전히 새까맣지는 않습니다(당장 의자 아래 바닥만 봐도 알 수 있습니다). 광원으로 향하는 "시야"가 다른 물체에 가려져 있는데도 빛은 어떻게 그런 곳까지 도달할까요?
+
+<<ch-01-common-concepts, 1장(기초 개념)>>의 "색 모델"에서 언급했듯, 빛이 물체에 부딪히면 일부는 흡수되고 나머지는 장면으로 다시 흩어집니다. 즉, 빛은 광원에서만 오는 것이 아니라 광원으로부터 빛을 받아 일부를 사방으로 반사하는 다른 물체에서도 옵니다. 게다가 거기서 끝나지 않습니다. 흩어진 빛은 또 다른 물체에 부딪혀 일부가 흡수되고 나머지가 다시 흩어집니다. 이런 과정은 원래 빛의 에너지가 장면 속 표면에 모두 흡수될 때까지 계속됩니다.
+
+결국 **모든 물체**를 일종의 광원으로 취급해야 한다는 뜻입니다. 짐작하시겠지만 이렇게 하면 모델이 엄청나게 복잡해지므로, 이 책에서는 그 메커니즘까지 다루지 않습니다. 궁금하다면 **전역 조명(global illumination)**을 검색해서 멋진 결과물들을 감상해 보시기 바랍니다.
+
+그렇다고 해서(태양계 모델을 렌더링하는 게 아닌 이상) 모든 물체가 빛을 직접 받거나 아니면 완전히 새까맣게 나오기를 바라는 것도 아닙니다. 이 한계를 극복하기 위해 세 번째 유형의 광원인 **주변광(ambient light)**을 정의합니다. 주변광은 오직 세기만으로 특징지어지며, 위치와 상관없이 장면 속 모든 점에 일정량의 빛을 더해 줍니다. 광원과 장면 속 표면 사이의 매우 복잡한 상호작용을 극도로 단순화한 방식이지만, 실용적으로는 꽤 그럴듯한 결과를 냅니다.
+
+일반적으로 하나의 장면에는 주변광 하나와(주변광은 세기 값만 있으므로 여러 개가 있더라도 손쉽게 하나로 합칠 수 있습니다) 임의의 개수의 점광원 및 방향성 광원이 놓입니다.
+
+=== 한 점의 조명 계산
+
+장면에 광원을 정의하는 방법을 알았으니, 이제 이 빛이 장면 속 물체의 표면과 어떻게 상호작용하는지 알아볼 차례입니다.
+
+한 점의 조명을 계산하려면 각 광원이 기여하는 빛의 양을 구해 모두 더해서, 그 점이 받는 빛의 총량을 하나의 숫자로 얻습니다. 그런 다음 해당 지점의 표면 색상에 이 값을 곱하면, 빛을 얼마나 받았는지 반영된 색조를 얻을 수 있습니다.
+
+그렇다면 방향성 광원이나 점광원에서 나온 광선이 장면 속 물체의 한 점에 부딪히면 어떤 일이 벌어질까요?
+
+빛을 반사하는 방식에 따라 물체를 직관적으로 크게 두 부류로 나눌 수 있습니다. 바로 "무광(matte)" 물체와 "유광(shiny)" 물체입니다. 우리 주변의 물체 대부분은 무광에 가까우므로, 먼저 무광 물체부터 살펴보겠습니다.
+
+=== 확산 반사
+
+광선이 무광 물체에 부딪히면 모든 방향으로 균일하게 흩어져 장면으로 돌아갑니다. 이 과정을 **확산 반사(diffuse reflection)**라고 하며, 무광 물체가 무광으로 보이는 이유가 바로 여기에 있습니다.
+
+이를 직접 확인하려면 주변의 벽 같은 무광 물체를 바라보십시오. 벽에 대해 위치를 옮겨도 벽의 색상은 변하지 않습니다. 즉, 물체에서 반사되어 눈에 들어오는 빛은 어디서 바라보든 똑같습니다.
+
+반면, 반사되는 빛의 **양**은 광선과 표면 사이의 **각도**에 따라 달라집니다. 직관적으로 보면, 광선이 실어 나르는 에너지가 각도에 따라 더 좁거나 넓은 면적에 퍼져야 하기 때문에, 단위 면적당 장면으로 반사되는 에너지가 각각 높아지거나 낮아집니다. <<fig-light-spread>>에서 이를 확인할 수 있습니다.
+
+[[fig-light-spread]]
+.광선의 에너지는 표면과 이루는 각도에 따라 서로 다른 넓이의 면적에 퍼집니다.
+image::06-light-spread.png[광선 각도에 따른 에너지 분산]
+
+<<fig-light-spread>>에는 같은 세기(같은 너비로 표현됨)를 가진 두 광선이 각각 표면에 수직으로, 그리고 비스듬히 부딪히는 모습이 나와 있습니다. 광선이 지닌 에너지는 부딪힌 면적에 고르게 퍼집니다. 오른쪽 광선의 에너지는 왼쪽 광선보다 더 넓은 면적에 퍼지므로, 그 면적 안의 각 지점이 받는 에너지는 왼쪽 경우보다 적습니다.
+
+이를 수학적으로 다루기 위해 표면의 방향을 **법선 벡터(normal vector)**로 나타내겠습니다. 점 latexmath:[P]에서의 표면 법선 벡터, 줄여서 **법선(normal)**은 점 latexmath:[P]에서 표면에 수직인 벡터입니다. 또한 길이가 latexmath:[1]인 단위 벡터이며, 이 벡터를 latexmath:[\vec{N}]이라고 부르겠습니다.
+
+==== 확산 반사 모델링
+
+방향이 latexmath:[\vec{L}]이고 세기가 latexmath:[I]인 광선이 법선이 latexmath:[\vec{N}]인 표면에 부딪힌다고 합시다. latexmath:[I], latexmath:[\vec{N}], latexmath:[\vec{L}]의 함수로 보았을 때 latexmath:[I] 중 어느 정도의 비율이 장면으로 반사될까요?
+
+기하학적 비유로, 빛의 세기를 광선의 "너비"로 나타내겠습니다. 이 광선의 에너지는 넓이 latexmath:[A]인 표면에 퍼집니다. latexmath:[\vec{N}]과 latexmath:[\vec{L}]의 방향이 같을 때, 즉 광선이 표면에 수직일 때는 latexmath:[I = A]이므로 단위 면적당 반사되는 에너지는 단위 면적당 입사하는 에너지와 같습니다(latexmath:[{I \over A} = 1]). 반대로 latexmath:[\vec{L}]과 latexmath:[\vec{N}] 사이의 각도가 latexmath:[90^\circ]에 가까워지면 latexmath:[A]는 latexmath:[\infty]로 커지므로 단위 면적당 에너지는 0에 가까워집니다(latexmath:[\lim_{A \to \infty} {I \over A} = 0]). 그렇다면 그사이의 각도에서는 어떻게 될까요?
+
+이 상황은 <<fig-diffuse-diagram>>에 그려져 있습니다. 우리는 latexmath:[\vec{N}], latexmath:[\vec{L}], latexmath:[P]를 알고 있으며, 그림을 설명하기 편하도록 각도 latexmath:[\alpha], latexmath:[\beta]와 점 latexmath:[Q], latexmath:[R], latexmath:[S]를 표시해 두었습니다.
+
+[[fig-diffuse-diagram]]
+.확산 반사 계산에 쓰이는 벡터와 각도
+image::06-diffuse-diagram.png[확산 반사 계산에 쓰이는 벡터와 각도]
+
+엄밀히 말해 광선에는 너비가 없으므로, 모든 일이 표면의 평평하고 무한히 작은 조각 위에서 일어난다고 가정할 수 있습니다. 설령 구의 표면이라 하더라도 우리가 다루는 영역은 구 전체 크기에 비해 무한히 작기 때문에, 작은 규모에서 지구가 평평해 보이는 것처럼 거의 평평하다고 볼 수 있습니다.
+
+너비가 latexmath:[I]인 광선이 점 latexmath:[P]에서 각도 latexmath:[\beta]로 표면에 부딪힙니다. latexmath:[P]에서의 법선은 latexmath:[\vec{N}]이고, 광선이 운반하는 에너지는 넓이 latexmath:[A]에 퍼집니다. 우리가 구해야 할 값은 latexmath:[{I \over A}]입니다.
+
+광선의 "너비"에 해당하는 선분 latexmath:[RS]를 살펴보겠습니다. 정의상 latexmath:[RS]는 latexmath:[\vec{L}]에 수직이며, latexmath:[PQ] 역시 latexmath:[\vec{L}] 방향입니다. 따라서 latexmath:[PQ]와 latexmath:[QR]은 직각을 이루고, 삼각형 latexmath:[PQR]은 직각삼각형이 됩니다.
+
+삼각형 latexmath:[PQR]의 한 각은 latexmath:[90^\circ]이고 다른 한 각은 latexmath:[\beta]이므로, 나머지 각은 latexmath:[90^\circ - \beta]입니다. 그런데 latexmath:[\vec{N}]과 latexmath:[PR]도 직각을 이루므로 latexmath:[\alpha + \beta] 역시 latexmath:[90^\circ]여야 합니다. 따라서 latexmath:[\widehat{QRP} = \alpha]가 됩니다.
+
+이제 삼각형 latexmath:[PQR]에 집중해 보겠습니다(<<fig-qrp>>). 이 삼각형의 세 각은 latexmath:[\alpha], latexmath:[\beta], latexmath:[90^\circ]입니다. 변 latexmath:[QR]의 길이는 latexmath:[I \over 2]이고, 변 latexmath:[PR]의 길이는 latexmath:[A \over 2]입니다.
+
+[[fig-qrp]]
+.삼각함수 관점에서 본 삼각형 latexmath:[PQR]
+image::06-qrp.png[삼각형 PQR]
+
+이제 삼각함수가 나설 차례입니다! 정의에 따라 latexmath:[cos(\alpha) = {QR \over PR}]이므로, latexmath:[QR]에 latexmath:[I \over 2]를, latexmath:[PR]에 latexmath:[A \over 2]를 대입하면 다음 식을 얻습니다.
+
+[stem]
+++++
+cos(\alpha) = { {I \over 2} \over {A \over 2} }
+++++
+
+이를 정리하면 다음과 같습니다.
+
+[stem]
+++++
+cos(\alpha) = {I \over A}
+++++
+
+거의 다 왔습니다. latexmath:[\alpha]는 latexmath:[\vec{N}]과 latexmath:[\vec{L}] 사이의 각도입니다. 벡터의 **내적(dot product)** 성질(필요하다면 <<app-linear-algebra, 부록(선형대수)>>을 참고하십시오)을 이용하면 latexmath:[cos(\alpha)]를 다음과 같이 표현할 수 있습니다.
+
+[stem]
+++++
+cos(\alpha) = {{\langle \vec{N}, \vec{L} \rangle} \over {|\vec{N}||\vec{L}|}}
+++++
+
+따라서 최종적으로 다음 식을 얻습니다.
+
+[stem]
+++++
+{I \over A} = {{\langle \vec{N}, \vec{L} \rangle} \over {|\vec{N}||\vec{L}|}}
+++++
+
+이로써 표면 법선과 빛의 방향 사이의 각도에 따라 빛이 얼마나 반사되는지를 알려 주는 간결한 공식에 도달했습니다.
+
+여기서 주의할 점이 있습니다. 각도가 latexmath:[90^\circ]를 넘어가면 latexmath:[cos(\alpha)] 값이 음수가 됩니다. 이 값을 그대로 사용해 버리면 광원이 표면을 오히려 **더 어둡게** 만드는 일이 벌어집니다! 이는 물리적으로 말이 되지 않습니다. 각도가 latexmath:[90^\circ]를 넘는다는 것은 빛이 실제로 표면의 **뒷면**을 비추고 있다는 뜻이므로, 지금 조명을 계산 중인 점에는 빛을 전혀 보태지 않습니다. 따라서 latexmath:[cos(\alpha)]가 음수이면 latexmath:[0]으로 취급해야 합니다.
+
+==== 확산 반사 방정식
+
+이제 세기가 latexmath:[I_A]인 주변광 하나와 세기가 latexmath:[I_n]이고 광원 벡터가 latexmath:[\vec{L_n}]인 latexmath:[n]개의 점광원 또는 방향성 광원이 있는 장면에서(방향성 광원은 벡터가 미리 주어지고, 점광원은 latexmath:[P]에 대해 계산합니다), 법선이 latexmath:[\vec{N}]인 점 latexmath:[P]가 받는 빛의 총량을 구하는 방정식을 세울 수 있습니다.
+
+[stem]
+++++
+I_P = I_A + \sum_{i = 1}^{n} I_i {{\langle \vec{N}, \vec{L_i} \rangle} \over {|\vec{N}||\vec{L_i}|}}
+++++
+
+다시 한번 강조하지만, latexmath:[\langle \vec{N}, \vec{L_i} \rangle < 0]인 항은 점의 조명에 더해서는 안 됩니다.
+
+==== 구의 법선
+
+이제 작은 세부 사항 하나만 남았습니다. 법선 벡터는 어디서 구할까요? 일반적인 물체에 대한 이 질문의 답은 겉보기보다 훨씬 복잡하며, 이 책의 2부에서 자세히 다루게 됩니다. 다행히 지금은 구만 다루고 있으므로 답이 아주 간단합니다. 구 표면의 어느 점에서든 법선 벡터는 구의 중심을 지나는 직선 위에 놓입니다. <<fig-sphere-normal>>에서 보듯 구의 중심이 latexmath:[C]라면 점 latexmath:[P]에서의 법선 방향은 latexmath:[P - C]입니다.
+
+[[fig-sphere-normal]]
+.점 latexmath:[P]에서의 구의 법선은 latexmath:[CP]와 같은 방향입니다.
+image::06-sphere-normal.png[구의 법선]
+
+왜 "법선"이 아니라 "법선 방향"이라고 했을까요? 법선 벡터는 표면에 수직이어야 할 뿐만 아니라 길이도 latexmath:[1]이어야 하기 때문입니다. 이 벡터를 **정규화(normalize)**하여 진짜 법선으로 만들려면 벡터를 자기 자신의 길이로 나누어 길이가 확실히 latexmath:[1]이 되도록 만들어야 합니다.
+
+[stem]
+++++
+\vec{N} = {{P - C} \over {|P - C|}}
+++++
+
+==== 확산 반사로 렌더링하기
+
+지금까지의 내용을 의사코드로 옮겨 보겠습니다. 먼저 장면에 광원을 몇 개 추가합니다.
+
+[source]
+----
+light {
+    type = ambient
+    intensity = 0.2
+}
+light {
+    type = point
+    intensity = 0.6
+    position = (2, 1, 0)
+}
+light {
+    type = directional
+    intensity = 0.2
+    direction = (1, 4, 4)
+}
+----
+
+광원들의 세기 합이 딱 latexmath:[1.0]이 되도록 정해 둔 점에 주목하십시오. 조명 방정식의 구조상 이렇게 하면 어떤 지점도 빛의 세기가 latexmath:[1.0]을 넘지 않으므로, 빛이 지나치게 밝아 하얗게 날아가는 "과다 노출" 영역이 생기지 않습니다.
+
+조명 방정식은 의사코드로 아주 직관적으로 옮길 수 있습니다(<<lst-diffuse-reflection>>).
+
+[[lst-diffuse-reflection]]
+.확산 반사를 적용해 조명을 계산하는 함수
+[source]
+----
+ComputeLighting(P, N) {
+    i = 0.0
+    for light in scene.Lights {
+        if light.type == ambient {
+           ❶i += light.intensity
+        } else {
+            if light.type == point {
+               ❷L = light.position - P
+            } else {
+               ❸L = light.direction
+            }
+
+            n_dot_l = dot(N, L)
+           ❹if n_dot_l > 0 {
+               ❺i += light.intensity * n_dot_l/(length(N) * length(L))
+            }
+        }
+    }
+    return i
+}
+----
+
+<<lst-diffuse-reflection>>에서는 세 가지 유형의 광원을 조금씩 다르게 처리합니다. 주변광은 가장 단순하므로 곧바로 더합니다(❶). 점광원과 방향성 광원은 대부분의 코드, 특히 세기 계산 부분(❺)을 공유하지만, 광원 유형에 따라 방향 벡터를 구하는 방식이 다릅니다(❷와 ❸). ❹의 조건문은 앞서 설명했듯 표면의 뒷면을 비추는 광원에서 음수 값이 더해지지 않도록 막아 줍니다.
+
+이제 남은 일은 ``TraceRay``에서 ``ComputeLighting``을 호출하는 것뿐입니다. 구의 색상을 그대로 반환하던 다음 줄을
+
+[source]
+----
+return closest_sphere.color
+----
+
+아래 코드로 바꿉니다.
+
+[source]
+----
+P = O + closest_t * D  // 교점 계산
+N = P - closest_sphere.center  // 교점에서의 구 법선 계산
+N = N / length(N)
+return closest_sphere.color * ComputeLighting(P, N)
+----
+
+재미 삼아 커다란 노란색 구도 하나 추가해 보겠습니다.
+
+[source]
+----
+sphere {
+    color = (255, 255, 0)  # 노란색
+    center = (0, -5001, 0)
+    radius = 5000
+}
+----
+
+렌더러를 실행해 보면, 짜잔! 이제 구들이 진짜 구처럼 보이기 시작합니다(<<fig-diffuse-reflection>>)!
+
+[[fig-diffuse-reflection]]
+.확산 반사를 적용하니 장면에 깊이감과 입체감이 살아납니다.
+image::raytracer-02.png[확산 반사가 적용된 장면]
+
+[TIP]
+====
+이 절에서 구현한 확산 반사 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/diffuse-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+그런데 잠깐, 커다란 노란색 구가 어쩌다 평평한 노란 바닥으로 변했을까요? 사실 평평해진 것이 아닙니다. 다른 세 구에 비해 워낙 크고 카메라가 표면에 아주 가까이 있기 때문에, 우리가 땅 위에 서 있을 때 지구가 평평해 보이는 것과 마찬가지로 평평하게 보일 뿐입니다.
+
+=== 경면 반사
+
+이제 **유광** 물체로 시선을 돌려 보겠습니다. 무광 물체와 달리 유광 물체는 바라보는 위치에 따라 조금씩 다르게 보입니다.
+
+당구공이나 세차장에서 막 나온 자동차를 떠올려 보십시오. 이런 물체 표면에는 매우 특징적인 빛 무늬, 보통 밝은 반짝임이 나타나며, 주위를 걸어 다니면 그 반짝임도 함께 움직이는 것처럼 보입니다. 무광 물체와 달리 유광 물체의 표면을 인식하는 방식은 실제로 바라보는 시점에 따라 달라집니다.
+
+빨간 당구공 주위를 걸어 다녀도 당구공 자체는 여전히 빨간색이지만, 표면에 광택을 부여하는 밝은 흰색 반점은 시점을 옮길 때마다 따라 움직입니다. 이는 우리가 새로 모델링하려는 효과가 확산 반사를 대체하는 것이 아니라 보완한다는 사실을 보여 줍니다.
+
+이런 현상이 일어나는 이유를 이해하려면 표면이 빛을 반사하는 방식을 좀 더 자세히 들여다봐야 합니다. 앞 절에서 보았듯, 광선이 무광 물체의 표면에 부딪히면 모든 방향으로 고르게 흩어집니다. 표면이 불규칙하기 때문에 현미경 수준에서 보면 무작위 방향을 향한 수많은 작은 면들의 집합처럼 행동하기 때문입니다(<<fig-rough-surface>>).
+
+[[fig-rough-surface]]
+.현미경으로 들여다본 무광 물체의 거친 표면. 입사한 광선들이 무작위 방향으로 반사됩니다.
+image::06-rough-surface.png[무광 물체의 거친 표면]
+
+그렇다면 표면이 그다지 불규칙하지 않다면 어떨까요? 정반대 극단인 완벽하게 매끄러운 거울을 생각해 봅시다. 광선이 거울에 부딪히면 단 하나의 방향으로만 반사됩니다. 반사된 빛의 방향을 latexmath:[\vec{R}]이라 하고, latexmath:[\vec{L}]이 광원을 향한다는 관례를 그대로 유지하면 <<fig-mirror>>와 같은 모습이 됩니다.
+
+[[fig-mirror]]
+.거울에 반사되는 광선
+image::06-mirror.png[거울에 반사되는 광선]
+
+표면이 얼마나 "매끄럽게 닦였느냐"에 따라 거울과 비슷하게 행동하는 정도가 달라집니다. 거울을 뜻하는 라틴어 __speculum__에서 유래하여 이를 **경면 반사(specular reflection)**라고 부릅니다.
+
+완벽하게 매끄러운 거울에서는 입사 광선 latexmath:[\vec{L}]이 단 하나의 방향 latexmath:[\vec{R}]로만 반사됩니다. 입사 광선 latexmath:[\vec{L}]마다 반사 광선 latexmath:[\vec{R}]이 하나씩 대응하기 때문에 거울에 비친 물체가 아주 선명하게 보입니다. 하지만 모든 물체가 완벽한 거울은 아닙니다. 빛의 **대부분**은 latexmath:[\vec{R}] 방향으로 반사되지만, **일부**는 latexmath:[\vec{R}]에 가까운 주변 방향으로도 반사됩니다. <<fig-specular-decay>>에서 보듯 latexmath:[\vec{R}]에 가까울수록 그 방향으로 반사되는 빛이 많아집니다. 그리고 latexmath:[\vec{R}]에서 멀어질수록 반사광이 얼마나 급격히 줄어드는지를 결정하는 것이 바로 물체의 "광택도(shininess)"입니다.
+
+[[fig-specular-decay]]
+.완벽하게 매끄럽지 않은 표면에서는 latexmath:[\vec{\mathsf{R}}]에 가까운 방향일수록 더 많은 광선이 반사됩니다.
+image::07-specular-decay.png[경면 반사 감쇠]
+
+우리가 알고 싶은 것은 latexmath:[\vec{L}]에서 온 빛 중 우리의 시선 방향으로 얼마나 많은 빛이 반사되는가입니다. 점 latexmath:[P]에서 카메라를 향하는 "시선 벡터(view vector)"를 latexmath:[\vec{V}]라 하고, latexmath:[\vec{R}]과 latexmath:[\vec{V}] 사이의 각도를 latexmath:[\alpha]라 하면 <<fig-specular-diagram>>과 같은 그림이 됩니다.
+
+[[fig-specular-diagram]]
+.경면 반사 계산에 쓰이는 벡터와 각도
+image::07-specular-diagram.png[경면 반사 계산에 쓰이는 벡터와 각도]
+
+latexmath:[\alpha = 0^\circ]일 때는 모든 빛이 latexmath:[\vec{V}] 방향으로 반사됩니다. latexmath:[\alpha = 90^\circ]일 때는 빛이 전혀 반사되지 않습니다. 확산 반사 때와 마찬가지로, 그사이의 latexmath:[\alpha] 값에서 어떻게 동작할지 결정할 수학적 표현식이 필요합니다.
+
+==== 경면 반사 모델링
+
+이 장의 서두에서 물리 법칙에 엄밀히 기반하지 않은 모델도 있다고 말씀드렸습니다. 지금 다룰 모델이 바로 그런 경우입니다. 이어서 소개할 모델은 다소 임의적이지만, 계산하기 쉽고 결과도 보기 좋기 때문에 널리 쓰입니다.
+
+latexmath:[cos(\alpha)] 함수를 떠올려 보겠습니다. 이 함수는 우리가 원하는 대로 latexmath:[cos(0) = 1]이고 latexmath:[cos(\pm 90) = 0]이라는 훌륭한 성질을 갖추고 있으며, latexmath:[0]에서 latexmath:[90]으로 갈수록 아주 매끄러운 곡선을 그리며 서서히 작아집니다(<<fig-cos-alpha>>).
+
+[[fig-cos-alpha]]
+.latexmath:[cos(\boldsymbol{\alpha})]의 그래프
+image::07-cos-alpha.png[cos(alpha) 그래프]
+
+즉, latexmath:[cos(\alpha)]는 경면 반사 함수에 필요한 조건을 모두 만족합니다. 그러니 이 함수를 쓰지 않을 이유가 없지 않을까요?
+
+한 가지 세부 사항이 더 남았습니다. 이 공식을 그대로 사용하면 모든 물체의 광택이 똑같아집니다. 다양한 수준의 광택도를 표현하려면 식을 어떻게 손봐야 할까요?
+
+광택도란 latexmath:[\alpha]가 커질수록 반사 함수가 얼마나 빠르게 감소하는지를 나타내는 척도라는 점을 기억하십시오. 서로 다른 광택 곡선을 얻는 간단한 방법은 latexmath:[cos(\alpha)]를 어떤 양의 지수 latexmath:[s]로 거듭제곱하는 것입니다. latexmath:[0 \le cos(\alpha) \le 1]이므로 latexmath:[0 \le cos(\alpha)^s \le 1]임이 보장됩니다. 즉, latexmath:[cos(\alpha)^s]는 latexmath:[cos(\alpha)]와 모양이 비슷하되 폭이 더 "좁아질" 뿐입니다. <<fig-specular-exponent>>는 여러 latexmath:[s] 값에 대한 latexmath:[cos(\alpha)^s]의 그래프를 보여 줍니다.
+
+[[fig-specular-exponent]]
+.latexmath:[cos(\boldsymbol{\alpha})^s]의 그래프
+image::07-specular-exponent.png[cos(alpha)^s 그래프]
+
+latexmath:[s] 값이 클수록 함수는 latexmath:[0] 주변에서 더 "좁아지고" 물체는 더 매끄럽고 반짝여 보입니다. 여기서 latexmath:[s]를 **경면 지수(specular exponent)**라고 부르며, 이는 표면의 고유 속성입니다. 이 모델은 물리적 현실에 기반하지 않으므로 latexmath:[s] 값은 시행착오를 거쳐—쉽게 말해 "그럴듯해" 보일 때까지 숫자를 조정해 가며—정할 수밖에 없습니다. 물리 기반 모델이 궁금하다면 양방향 반사 분포 함수(BRDF, bidirectional reflectance distribution function)를 찾아보시기 바랍니다.
+
+이제 모든 요소를 하나로 모아 보겠습니다. 방향 latexmath:[\vec{L}]에서 온 광선이 경면 지수가 latexmath:[s]이고 점 latexmath:[P]에서의 법선이 latexmath:[\vec{N}]인 표면에 부딪힙니다. 이때 시선 방향 latexmath:[\vec{V}]로 반사되는 빛의 양은 얼마일까요?
+
+우리 모델에 따르면 이 값은 latexmath:[cos(\alpha)^s]이며, 여기서 latexmath:[\alpha]는 latexmath:[\vec{V}]와 latexmath:[\vec{R}] 사이의 각도입니다. 그리고 latexmath:[\vec{R}]은 latexmath:[\vec{L}]을 latexmath:[\vec{N}]에 대해 대칭 반사한 벡터입니다. 따라서 첫 단계는 latexmath:[\vec{N}]과 latexmath:[\vec{L}]로부터 latexmath:[\vec{R}]을 구하는 것입니다.
+
+latexmath:[\vec{L}]을 두 벡터 latexmath:[\vec{L_P}]와 latexmath:[\vec{L_N}]으로 분해하여 latexmath:[\vec{L} = \vec{L_N} + \vec{L_P}]가 되도록 할 수 있습니다. 여기서 latexmath:[\vec{L_N}]은 latexmath:[\vec{N}]과 평행하고, latexmath:[\vec{L_P}]는 latexmath:[\vec{N}]에 수직입니다(<<fig-nl>>).
+
+[[fig-nl]]
+.latexmath:[\vec{\mathsf{L}}]을 성분 latexmath:[\vec{\mathsf{L_P}}]와 latexmath:[\vec{\mathsf{L_N}}]으로 분해한 모습
+image::08-nl.png[L 벡터 분해]
+
+latexmath:[\vec{L_N}]은 latexmath:[\vec{L}]을 latexmath:[\vec{N}] 위로 투영한 벡터입니다. 내적의 성질과 latexmath:[|\vec{N}| = 1]이라는 사실에 따라 이 투영의 길이는 latexmath:[\langle \vec{N}, \vec{L} \rangle]입니다. latexmath:[\vec{L_N}]은 latexmath:[\vec{N}]과 평행하다고 정의했으므로 latexmath:[\vec{L_N} = \vec{N} \langle \vec{N}, \vec{L} \rangle]이 됩니다.
+
+또한 latexmath:[\vec{L} = \vec{L_P} + \vec{L_N}]이므로 latexmath:[\vec{L_P} = \vec{L} - \vec{L_N} = \vec{L} - \vec{N} \langle \vec{N}, \vec{L} \rangle]임을 바로 알 수 있습니다.
+
+이제 latexmath:[\vec{R}]을 살펴보겠습니다. latexmath:[\vec{R}]은 latexmath:[\vec{N}]을 기준으로 latexmath:[\vec{L}]과 대칭이므로, latexmath:[\vec{N}]에 평행한 성분은 latexmath:[\vec{L}]과 같고 수직인 성분은 latexmath:[\vec{L}]과 정반대입니다. 즉, latexmath:[\vec{R} = \vec{L_N} - \vec{L_P}]입니다. <<fig-vec-r>>에서 이를 확인할 수 있습니다.
+
+[[fig-vec-r]]
+.latexmath:[\vec{\mathsf{L_R}}] 계산하기
+image::08-vec-r.png[반사 벡터 계산]
+
+위에서 구한 식을 대입하면 다음을 얻습니다.
+
+[stem]
+++++
+\vec{R} = \vec{N} \langle \vec{N}, \vec{L} \rangle - \vec{L} + \vec{N} \langle \vec{N}, \vec{L} \rangle
+++++
+
+조금 정리하면 다음과 같습니다.
+
+[stem]
+++++
+\vec{R} = 2\vec{N} \langle \vec{N}, \vec{L} \rangle - \vec{L}
+++++
+
+==== 경면 반사 항
+
+이제 경면 반사 방정식을 적을 준비가 끝났습니다.
+
+[stem]
+++++
+\vec{R} = 2\vec{N} \langle \vec{N}, \vec{L} \rangle - \vec{L}
+++++
+
+[stem]
+++++
+I_S = I_L \left( {{\langle \vec{R}, \vec{V} \rangle} \over {|\vec{R}||\vec{V}|}} \right)^s
+++++
+
+확산 반사 때와 마찬가지로 latexmath:[cos(\alpha)]가 음수가 될 수 있으며, 같은 이유로 음수인 경우는 무시해야 합니다. 또한 모든 물체가 유광일 필요는 없으므로, 무광 물체에는 경면 반사 항을 아예 계산하지 않아야 합니다. 장면 정의에서 무광 물체의 경면 지수를 latexmath:[-1]로 지정해 두고 이에 맞춰 처리하겠습니다.
+
+==== 전체 조명 방정식
+
+지금까지 유도한 조명 방정식에 경면 반사 항을 더하면, 한 점의 조명을 나타내는 하나의 식이 완성됩니다.
+
+[stem]
+++++
+I_P = I_A + \sum_{i = 1}^{n} I_i \cdot \left[ {{{\langle \vec{N}, \vec{L_i} \rangle} \over {|\vec{N}||\vec{L_i}|}} + \left( {{\langle \vec{R_i}, \vec{V} \rangle} \over {|\vec{R_i}||\vec{V}|}} \right)^s} \right]
+++++
+
+여기서 latexmath:[I_P]는 점 latexmath:[P]의 총 조명량, latexmath:[I_A]는 주변광의 세기, latexmath:[N]은 점 latexmath:[P]에서의 표면 법선, latexmath:[V]는 latexmath:[P]에서 카메라를 향하는 벡터, latexmath:[s]는 표면의 경면 지수, latexmath:[I_i]는 latexmath:[i]번째 광원의 세기, latexmath:[L_i]는 latexmath:[P]에서 latexmath:[i]번째 광원을 향하는 벡터, latexmath:[R_i]는 점 latexmath:[P]에서 latexmath:[i]번째 광원에 대한 반사 벡터입니다.
+
+==== 경면 반사로 렌더링하기
+
+지금까지 다뤄 온 장면에 경면 반사를 추가해 보겠습니다. 먼저 장면 정의부터 살짝 바꿉니다.
+
+[source]
+----
+sphere {
+    center = (0, -1, 3)
+    radius = 1
+    color = (255, 0, 0)  # 빨간색
+    specular = 500  # 유광
+}
+sphere {
+    center = (2, 0, 4)
+    radius = 1
+    color = (0, 0, 255)  # 파란색
+    specular = 500  # 유광
+}
+sphere {
+    center = (-2, 0, 4)
+    radius = 1
+    color = (0, 255, 0)  # 초록색
+    specular = 10  # 약간의 광택
+}
+sphere {
+    center = (0, -5001, 0)
+    radius = 5000
+    color = (255, 255, 0)  # 노란색
+    specular = 1000  # 강한 유광
+}
+----
+
+이전과 똑같은 장면에 각 구의 경면 지수만 덧붙였습니다.
+
+코드 수준에서는 필요할 때 경면 반사 항을 계산해 전체 조명에 더하도록 ``ComputeLighting``을 수정해야 합니다. <<lst-specular-reflection>>에서 보듯 이제 이 함수는 latexmath:[\vec{V}]와 latexmath:[s]도 인자로 받아야 합니다.
+
+[[lst-specular-reflection]]
+.확산 반사와 경면 반사를 모두 지원하는 ``ComputeLighting``
+[source]
+----
+ComputeLighting(P, N, V, s) {
+    i = 0.0
+    for light in scene.Lights {
+        if light.type == ambient {
+            i += light.intensity
+        } else {
+            if light.type == point {
+                L = light.position - P
+            } else {
+                L = light.direction
+            }
+
+            // 확산 반사
+            n_dot_l = dot(N, L)
+            if n_dot_l > 0 {
+                i += light.intensity * n_dot_l/(length(N) * length(L))
+            }
+
+            // 경면 반사
+         ❶ if s != -1 {
+                R = 2 * N * dot(N, L) - L
+                r_dot_v = dot(R, V)
+             ❷ if r_dot_v > 0 {
+                    i += light.intensity * pow(r_dot_v/(length(R) * length(V)), s)
+                }
+            }
+        }
+    }
+    return i
+}
+----
+
+대부분의 코드는 그대로이며, 경면 반사를 처리하는 부분만 새로 추가했습니다. 유광 물체에만 적용되도록 확인하고(❶), 확산 반사 때와 마찬가지로 음수 세기가 더해지지 않도록 걸러 냅니다(❷).
+
+마지막으로 ``TraceRay``를 수정해 새 매개변수를 ``ComputeLighting``에 넘겨야 합니다. latexmath:[s]는 간단합니다. 장면 정의에서 그대로 가져오면 됩니다. 그렇다면 latexmath:[\vec{V}]는 어디서 가져올까요?
+
+latexmath:[\vec{V}]는 물체에서 카메라를 향하는 벡터입니다. 다행히 ``TraceRay``에는 이미 카메라에서 물체를 향하는 벡터가 있습니다. 바로 지금 추적 중인 광선의 방향 latexmath:[\vec{D}]입니다! 따라서 latexmath:[\vec{V}]는 그저 latexmath:[-\vec{D}]일 뿐입니다.
+
+<<lst-traceray-specular-reflection>>에 경면 반사가 추가된 새로운 ``TraceRay``가 나와 있습니다.
+
+[[lst-traceray-specular-reflection]]
+.경면 반사가 추가된 ``TraceRay``
+[source]
+----
+TraceRay(O, D, t_min, t_max) {
+    closest_t = inf
+    closest_sphere = NULL
+    for sphere in scene.Spheres {
+        t1, t2 = IntersectRaySphere(O, D, sphere)
+        if t1 in [t_min, t_max] and t1 < closest_t {
+            closest_t = t1
+            closest_sphere = sphere
+        }
+        if t2 in [t_min, t_max] and t2 < closest_t {
+            closest_t = t2
+            closest_sphere = sphere
+        }
+    }
+    if closest_sphere == NULL {
+        return BACKGROUND_COLOR
+    }
+
+    P = O + closest_t * D  // 교점 계산
+    N = P - closest_sphere.center  // 교점에서의 구 법선 계산
+    N = N / length(N)
+ ❶ return closest_sphere.color * ComputeLighting(P, N, -D, closest_sphere.specular)
+}
+----
+
+색상 계산(❶)은 겉보기보다 약간 더 신경 쓸 부분이 있습니다. 색상은 채널별로 곱해야 하며, 결과값은 각 채널의 범위(우리의 경우 `[0–255]`) 안으로 클램핑(clamping)해야 합니다. 예제 장면에서 광원들의 세기 합은 1.0이지만, 이제 경면 반사의 기여분까지 더해지므로 최종 값이 1.0을 넘을 수 있기 때문입니다.
+
+지금까지 벡터를 이리저리 다룬 보람을 <<fig-raytracer-03>>에서 확인해 보십시오.
+
+[[fig-raytracer-03]]
+.주변광, 확산 반사, 경면 반사를 모두 적용해 렌더링한 장면. 깊이감과 입체감이 살아날 뿐만 아니라 각 표면의 재질감도 조금씩 달라집니다.
+image::raytracer-03.png[주변광, 확산 반사, 경면 반사가 적용된 장면]
+
+[TIP]
+====
+이 절에서 구현한 경면 반사 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/specular-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+====
+
+<<fig-raytracer-03>>을 보면 경면 지수가 500인 빨간 구가 경면 지수가 10인 초록 구보다 더 또렷하게 집중된 밝은 반점을 띠고 있어 정확히 예상한 대로 동작함을 알 수 있습니다. 파란 구 역시 경면 지수가 500이지만 눈에 띄는 반점이 보이지 않는데, 이는 화면이 잘린 구도와 장면 내 광원 배치의 결과일 뿐입니다. 실제로 빨간 구의 왼쪽 절반에도 경면 반사가 나타나지 않습니다.
+
+=== 요약
+
+이 장에서는 앞 장에서 만든 아주 단순한 레이트레이서에 빛을 모델링하고 빛이 장면 속 물체와 상호작용하는 기능을 더해 보았습니다.
+
+광원을 점광원, 방향성 광원, 주변광의 세 가지 유형으로 나누고, 각 광원이 현실 세계의 어떤 빛을 표현할 수 있는지, 또 장면 정의에서 어떻게 기술하는지 살펴보았습니다.
+
+이어서 장면 속 물체의 표면을 무광과 유광 두 가지로 나누어, 광선이 표면과 어떻게 상호작용하는지 알아보고 카메라 쪽으로 반사되는 빛의 양을 계산하는 두 가지 모델—확산 반사와 경면 반사—을 유도했습니다.
+
+그 결과 훨씬 사실적인 장면 렌더링을 얻을 수 있었습니다. 단순히 물체의 윤곽만 보이던 단계에서 벗어나, 이제는 생생한 깊이감과 입체감, 나아가 물체 표면의 재질감까지 느껴집니다.
+
+하지만 빛의 핵심적인 측면 하나가 아직 빠져 있습니다. 바로 그림자입니다. 다음 장에서 그림자를 집중적으로 다루겠습니다.
