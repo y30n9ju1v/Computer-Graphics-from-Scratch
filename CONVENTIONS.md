@@ -309,4 +309,7 @@ asciidoctor -a imagesdir=images -a stem=latexmath -o /tmp/check.html 01-common-c
 
 # 전체 도서 HTML 빌드
 asciidoctor -o /tmp/cgfs-ko.html index.adoc
+
+# 전체 도서 PDF 출판 빌드 (KoPub 돋움 폰트 · pdf-print.css 적용)
+./build-pdf.sh
 ```

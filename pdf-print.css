@@ -1,0 +1,70 @@
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotum_Pro Medium"), local("KoPubWorld돋움체_Pro Medium"), local("KoPubWorldDotum Medium"), local("KoPubDotum Medium"), local("KoPubDotumMedium");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotum_Pro Bold"), local("KoPubWorld돋움체_Pro Bold"), local("KoPubWorldDotum Bold"), local("KoPubDotum Bold"), local("KoPubDotumBold");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@page {
+  size: A4;
+  margin: 20mm 18mm 22mm 18mm;
+}
+
+body {
+  font-family: "KoPubDotumBook", "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", "KoPubDotum", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-weight: 400;
+  line-height: 1.75;
+  color: #1a1a1a;
+}
+
+h1, h2, h3, h4, h5, h6, #toctitle, .sidebarblock > .content > .title {
+  font-family: "KoPubDotumBook", "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", "KoPubDotum", "Apple SD Gothic Neo", sans-serif;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.imageblock > .title,
+.listingblock > .title,
+.tableblock > caption,
+.admonitionblock td.content > .title {
+  font-family: "KoPubDotumBook", "KoPubWorldDotum_Pro", "KoPubDotum", "Apple SD Gothic Neo", sans-serif;
+}
+
+#toc {
+  break-after: page;
+  page-break-after: always;
+}
+
+.sect1, h1.sect0 {
+  break-before: page;
+  page-break-before: always;
+}
+
+.imageblock, .listingblock, .admonitionblock, table.tableblock, .stemblock, .colist {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.imageblock img {
+  max-width: 100%;
+  max-height: 180mm;
+  height: auto;
+}
+
+pre, code {
+  font-family: "SF Mono", "Menlo", "Monaco", "Consolas", monospace;
+  font-size: 0.88em;
+}
+
+.conum[data-value] {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  background: #222 !important;
+  color: #fff !important;
+}
