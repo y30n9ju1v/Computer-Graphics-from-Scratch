@@ -1,6 +1,7 @@
 ifndef::imagesdir[:imagesdir: images]
 ifndef::stem[:stem: latexmath]
 ifndef::xrefstyle[:xrefstyle: short]
+ifndef::icons[:icons: font]
 
 [[ch-08-shaded-triangles]]
 == 셰이딩된 삼각형
@@ -117,7 +118,7 @@ h_segment = Interpolate(x_left[y - y0], h_left[y - y0],
 [source]
 ----
 DrawShadedTriangle (P0, P1, P2, color) {
-   ❶// y0 <= y1 <= y2가 되도록 정점을 정렬한다
+    // y0 <= y1 <= y2가 되도록 정점을 정렬한다 // <1>
     if y1 < y0 { swap(P1, P0) }
     if y2 < y0 { swap(P2, P0) }
     if y2 < y1 { swap(P2, P1) }
@@ -156,22 +157,24 @@ DrawShadedTriangle (P0, P1, P2, color) {
     }
 
     // 수평 선분들을 그린다
-   ❷for y = y0 to y2 {
+    for y = y0 to y2 { // <2>
         x_l = x_left[y - y0]
         x_r = x_right[y - y0]
 
-       ❸h_segment = Interpolate(x_l, h_left[y - y0], x_r, h_right[y - y0])
+        h_segment = Interpolate(x_l, h_left[y - y0], x_r, h_right[y - y0]) // <3>
         for x = x_l to x_r {
-           ❹shaded_color = color * h_segment[x - x_l]
+            shaded_color = color * h_segment[x - x_l] // <4>
             canvas.PutPixel(x, y, shaded_color)
         }
     }
 }
 ----
+<1> 이전과 마찬가지로 삼각형의 정점을 정렬합니다. 다만 이제부터는 정점과 그 속성(예: 세기 값 latexmath:[h])을 분리할 수 없는 하나의 묶음으로 취급하므로, 두 정점의 좌표를 맞바꿀 때는 해당 정점들의 속성도 함께 맞바꾸어야 합니다.
+<2> 수평 선분 반복문 이전까지는 위에서 설명한 대로 latexmath:[x] 벡터와 latexmath:[h] 벡터를 같은 방식으로 처리합니다.
+<3> 반복문 안에서는 현재 수평 선분의 모든 픽셀에 대한 latexmath:[h] 값을 구하기 위해 ``Interpolate``를 한 번 더 호출합니다.
+<4> 안쪽 반복문에서 보간된 latexmath:[h] 값을 사용해 각 픽셀의 색상을 계산합니다.
 
-이 함수의 의사코드는 앞 장에서 만든 함수(<<lst-draw_filled_triangle>>)와 매우 비슷합니다. 수평 선분 반복문 ❷ 이전까지는 위에서 설명한 대로 latexmath:[x] 벡터와 latexmath:[h] 벡터를 같은 방식으로 처리합니다. 반복문 안에서는 현재 수평 선분의 모든 픽셀에 대한 latexmath:[h] 값을 구하기 위해 ``Interpolate``를 한 번 더 호출합니다 ❸. 마지막으로 안쪽 반복문에서 보간된 latexmath:[h] 값을 사용해 각 픽셀의 색상을 계산합니다 ❹.
-
-이전과 마찬가지로 삼각형의 정점을 정렬하고 있다는 점에 주목하십시오 ❶. 다만 이제부터는 정점과 그 속성(예: 세기 값 latexmath:[h])을 분리할 수 없는 하나의 묶음으로 취급합니다. 즉, 두 정점의 좌표를 맞바꿀 때는 해당 정점들의 속성도 함께 맞바꾸어야 합니다.
+이 함수의 의사코드는 앞 장에서 만든 함수(<<lst-draw_filled_triangle>>)와 매우 비슷합니다.
 
 [TIP]
 ====
