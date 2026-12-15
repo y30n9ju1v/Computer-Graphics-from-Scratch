@@ -177,3 +177,41 @@ image::coordinate-system.png[장면에서 사용할 3차원 좌표계]
 이 장에서는 그림을 그릴 수 있는 직사각형 표면을 추상화한 캔버스와, 앞으로 모든 기능의 토대가 될 유일한 메서드인 ``PutPixel``을 소개했습니다. 또한 캔버스의 픽셀을 가리키는 좌표계를 정하고, 픽셀의 색상을 표현하고 연산하는 방법을 알아보았습니다. 마지막으로 장면의 개념을 도입하고 장면에서 사용할 3차원 좌표계를 정의했습니다.
 
 이제 기초를 모두 다졌으니, 이 토대 위에 레이트레이서와 래스터라이저를 본격적으로 만들어 볼 차례입니다.
+
+=== 실습 환경: Python과 viser로 캔버스 만들기
+
+이 책의 본문은 특정 언어에 얽매이지 않고 원리에 집중할 수 있도록 깔끔한 의사코드로 설명합니다. 동시에 각 장에서 배운 알고리즘을 직접 실행해 보고 매개변수를 바꿔 가며 결과를 관찰할 수 있도록, 저장소의 ``examples/`` 디렉터리에 Python 실습 예제를 함께 준비했습니다.
+
+실습 환경을 준비하고 예제를 실행하는 방법은 아주 간단합니다. 저장소 루트 디렉터리에서 ``uv``로 의존성을 설치한 뒤 원하는 장의 스크립트를 실행하면 됩니다.
+
+[source,bash]
+----
+uv sync
+uv run python examples/02_basic_raytracing.py
+----
+
+스크립트를 실행하면 로컬 웹 서버가 열리며, 브라우저에서 렌더링 결과와 인터랙티브 GUI 컨트롤을 바로 확인할 수 있습니다. 브라우저 없이 결과 이미지만 PNG 파일로 저장하고 싶다면 ``--save`` 옵션을 붙여 실행합니다.
+
+[source,bash]
+----
+uv run python examples/02_basic_raytracing.py --save output.png
+----
+
+모든 예제에서도 이 책의 대원칙인 **밑바닥부터(from scratch)** 구현은 그대로 지켜집니다. 레이트레이싱과 래스터화의 모든 렌더링 알고리즘은 외부 그래픽스 엔진에 의존하지 않고, 오직 NumPy 이미지 버퍼 위에 픽셀 하나를 찍는 ``canvas.put_pixel(x, y, color)`` 메서드만으로 100% 순수하게 작성되어 있습니다. 공통 캔버스 모듈(``examples/cgfs_canvas.py``)은 앞에서 살펴본 캔버스 좌표계에서 화면 좌표계로의 변환을 다음과 같이 그대로 구현합니다.
+
+[source,python]
+----
+class Canvas:
+    def __init__(self, width: int, height: int):
+        self.width = width
+        self.height = height
+        self.buffer = np.zeros((height, width, 3), dtype=np.uint8)
+
+    def put_pixel(self, x: float, y: float, color: tuple[int, int, int]) -> None:
+        sx = self.width // 2 + round(x)
+        sy = self.height // 2 - round(y)
+        if 0 <= sx < self.width and 0 <= sy < self.height:
+            self.buffer[sy, sx] = np.clip(color, 0, 255)
+----
+
+여기서 ``viser``는 렌더링 계산에 전혀 관여하지 않으며, 완성된 2D 캔버스 버퍼를 브라우저에 표시하고 실시간으로 매개변수를 조절할 수 있는 GUI와 선택적인 3D 디버그 뷰어를 제공하는 역할만 담당합니다. 이제 각 장의 끝에서 ``examples/``의 대응 스크립트를 직접 실행해 보며 알고리즘의 동작을 눈으로 확인해 보시기 바랍니다.

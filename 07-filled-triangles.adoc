@@ -151,7 +151,7 @@ image::raster-03b.png[검증용 와이어프레임 변을 함께 그린 채워�
 
 [TIP]
 ====
-이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/triangle-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 장에서 구현한 알고리즘은 ``uv run python examples/07_filled_triangles.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/triangle-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 삼각형의 검은색 윤곽선이 초록색 내부 영역과 __완벽하게__ 일치하지 않는다는 점을 눈치채셨을 것입니다. 특히 삼각형의 오른쪽 아래 변에서 두드러집니다. ``DrawLine``은 그 변에 대해 latexmath:[y = f(x)]를 계산하는 반면 ``DrawFilledTriangle``은 latexmath:[x = f(y)]를 계산하기 때문에 반올림 오차로 인해 미세한 차이가 생기는 것입니다. 바로 이런 종류의 근사 오차가 렌더링 알고리즘을 빠르게 만들기 위해 우리가 기꺼이 감수하기로 한 타협입니다.

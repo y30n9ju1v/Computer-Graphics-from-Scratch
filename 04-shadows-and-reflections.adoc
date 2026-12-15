@@ -165,7 +165,7 @@ image::raytracer-04.png[그림자가 추가된 레이트레이싱 장면]
 
 [TIP]
 ====
-이 절에서 구현한 그림자 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/shadows-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 그림자 알고리즘은 ``uv run python examples/04_shadows.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/shadows-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 **이제야** 제법 그럴듯해 보입니다. 장면 속 물체들이 서로 그림자를 드리우며 훨씬 사실적으로 상호작용하고 있습니다. 다음으로는 물체들 사이의 또 다른 상호작용, 즉 물체가 다른 물체를 반사하는 효과를 살펴보겠습니다.
@@ -325,7 +325,7 @@ image::raytracer-05.png[반사가 추가된 레이트레이싱 장면]
 
 [TIP]
 ====
-이 절에서 구현한 반사 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/reflections-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 반사 알고리즘은 ``uv run python examples/04_reflections.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/reflections-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 === 요약

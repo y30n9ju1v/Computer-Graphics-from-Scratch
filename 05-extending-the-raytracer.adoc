@@ -45,7 +45,7 @@ image::raytracer-06.png[다른 카메라 위치와 방향에서 렌더링한 장
 
 [TIP]
 ====
-이 절에서 구현한 카메라 배치 기능의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/camera-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 카메라 배치 기능은 ``uv run python examples/05_camera.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/camera-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 === 성능 최적화

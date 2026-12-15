@@ -174,7 +174,7 @@ image::raster-05.png[2D 캔버스에 투영한 첫 번째 3D 물체: 정육면�
 
 [TIP]
 ====
-이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/perspective-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 장에서 구현한 알고리즘은 ``uv run python examples/09_perspective.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/perspective-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 성공입니다! 물체의 기하학적 3D 표현에서 가상의 카메라가 바라본 2D 표현을 얻어내는 데 성공했습니다!

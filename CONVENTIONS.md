@@ -249,14 +249,16 @@
   ```
 - 그림 캡션 안에 수식이 포함된 경우에도 `latexmath:[...]`를 그대로 사용할 수 있습니다.
 
-### 4.5 인터랙티브 데모 링크 (`a.cgfs_demo`)
+### 4.5 인터랙티브 데모 링크 (`a.cgfs_demo`) 및 Python + `viser` 실습 예제
 
-원본 각 장에 포함된 `<a class="cgfs_demo" href="https://gabrielgambetta.com/cgfs/...">Source code and live demo &gt;&gt;</a>` 링크는 독자가 브라우저에서 직접 결과를 실행해 볼 수 있는 중요한 자료입니다. 아래 형식의 `[TIP]` 어드모니션으로 통일합니다.
+본문의 의사코드는 언어 중립적인 형태를 유지하되, 각 장의 알고리즘을 직접 실행해 볼 수 있도록 저장소의 `examples/` 디렉터리에 Python + `viser` 기반의 실습 예제를 함께 제공합니다. 모든 예제는 `examples/cgfs_canvas.py`의 `canvas.put_pixel(x, y, color)`만을 사용해 렌더링 알고리즘을 밑바닥부터 구현하며, `viser`는 디스플레이 캔버스·매개변수 GUI·3D 디버그 뷰어 역할만 담당합니다.
+
+원본 각 장에 포함된 `<a class="cgfs_demo" href="https://gabrielgambetta.com/cgfs/...">Source code and live demo &gt;&gt;</a>` 링크는 대응하는 Python + `viser` 예제 실행 명령과 함께 아래 형식의 `[TIP]` 어드모니션으로 통일합니다.
 
 ```asciidoc
 [TIP]
 ====
-이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/basic-rays-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 장에서 구현한 알고리즘은 ``uv run python examples/02_basic_raytracing.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/basic-rays-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 ```
 

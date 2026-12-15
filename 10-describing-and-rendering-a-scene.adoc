@@ -134,7 +134,7 @@ image::raster-06.png[카메라 앞쪽으로 평행 이동해 와이어프레임 
 
 [TIP]
 ====
-이 절에서 구현한 장면 렌더링 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/scene-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 장면 렌더링 알고리즘은 ``uv run python examples/10_scene.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/scene-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 === 모델과 인스턴스
@@ -211,7 +211,7 @@ image::raster-07.png[같은 정육면체 모델의 인스턴스 두 개를 서�
 
 [TIP]
 ====
-이 절에서 구현한 인스턴스 렌더링의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/instances-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 인스턴스 렌더링은 ``uv run python examples/10_instances.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/instances-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 === 모델 변환
@@ -646,7 +646,7 @@ image::raster-08.png[서로 다른 인스턴스 변환을 가진 정육면체 �
 
 [TIP]
 ====
-이 절에서 구현한 변환 행렬 기반 렌더링의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/transforms-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 절에서 구현한 변환 행렬 기반 렌더링은 ``uv run python examples/10_transforms.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/transforms-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 === 요약

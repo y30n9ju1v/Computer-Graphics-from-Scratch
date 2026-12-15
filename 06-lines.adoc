@@ -379,7 +379,7 @@ image::raster-02.png[리팩터링한 알고리즘은 모든 경우를 올바르�
 
 [TIP]
 ====
-이 장에서 구현한 알고리즘의 전체 코드와 실행 결과는 원저자의 https://gabrielgambetta.com/cgfs/lines-demo[소스 코드 및 라이브 데모]에서 직접 확인해 볼 수 있습니다.
+이 장에서 구현한 알고리즘은 ``uv run python examples/06_lines.py`` 명령으로 Python + ``viser`` 인터랙티브 예제를 실행해 직접 확인해 볼 수 있습니다. 원저자의 브라우저 자바스크립트 https://gabrielgambetta.com/cgfs/lines-demo[소스 코드 및 라이브 데모]도 함께 참고할 수 있습니다.
 ====
 
 이 버전이 이전 코드보다 길이가 크게 짧아지지는 않았지만, latexmath:[y]와 latexmath:[x]의 중간값을 계산하는 로직, 어느 변수를 독립 변수로 삼을지 결정하는 로직, 그리고 픽셀을 그리는 코드를 깔끔하게 분리해 냈습니다.
