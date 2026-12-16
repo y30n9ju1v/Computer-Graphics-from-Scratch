@@ -1,10 +1,27 @@
-# Rendered outputs & OS files
-*.html
+# OS and editor metadata
 .DS_Store
 
-# Python & virtual environment
+# Python environments and caches
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Generated publication artifacts
+/*.html
+/*.pdf
+/*.epub
+/build/
+/dist/
+/output/
+/outputs/
+.book-typst-build.typ
+.probe.typ
+.diag.typ
+
+# Project-specific generated example images
 examples/*.png
 
