@@ -1,6 +1,5 @@
 # Rendered outputs & OS files
 *.html
-!source/*.html
 .DS_Store
 
 # Python & virtual environment
