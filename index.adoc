@@ -1,7 +1,6 @@
 = 밑바닥부터 만드는 컴퓨터 그래픽스: Computer Graphics from Scratch
 Gabriel Gambetta
-:translator: y30n9ju1v
-:translator-email: y30n9ju1v@gmail.com
+:translator: y30n9ju1v@gmail.com
 :doctype: book
 :encoding: utf-8
 :lang: ko
