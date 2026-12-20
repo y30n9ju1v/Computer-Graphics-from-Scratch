@@ -149,7 +149,7 @@ P = O + t\vec{D}
 
 [[fig-parametric]]
 [caption="그림 2-6. "]
-.다양한 latexmath:[t] 값에 따른 광선 latexmath:[O + t\vec{\mathsf{D}}] 위의 점들
+.다양한 t 값에 따른 광선 O + tD⃗ 위의 점들
 image::04-parametric.png[다양한 t 값에 따른 광선 위의 점들]
 
 <<fig-parametric>>에는 latexmath:[t = 0.5]와 latexmath:[t = 1.0]에 해당하는 광선 위의 점들이 표시되어 있습니다. latexmath:[t] 값이 달라질 때마다 광선 위의 서로 다른 점이 얻어집니다.

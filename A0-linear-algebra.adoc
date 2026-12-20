@@ -37,7 +37,7 @@ __벡터__(vector)는 두 점 사이의 차이를 나타냅니다. 직관적으�
 
 [[fig-aa-vectors]]
 [caption="그림 A-2. "]
-.벡터 latexmath:[\vec{\mathsf{A}}]와 latexmath:[\vec{\mathsf{B}}]는 서로 같습니다. 벡터는 위치를 갖지 않습니다.
+.벡터 A⃗와 B⃗는 서로 같습니다. 벡터는 위치를 갖지 않습니다.
 image::aa-vectors.png[서로 같은 두 벡터 A와 B]
 
 점과 표기법을 공유하지만, 벡터는 위치를 나타내거나 갖지 않습니다. 결국 벡터는 두 위치 사이의 __차이__이기 때문입니다. <<fig-aa-vectors>> 같은 그림을 그릴 때는 어쩔 수 없이 어딘가에 벡터를 그려야 하지만, 두 벡터 latexmath:[\vec{A}]와 latexmath:[\vec{B}]는 같은 변위(displacement)를 나타내므로 완전히 같은 벡터입니다.
@@ -76,7 +76,7 @@ image::aa-vectors.png[서로 같은 두 벡터 A와 B]
 
 [[fig-aa-point-diff]]
 [caption="그림 A-3. "]
-.벡터 latexmath:[\vec{\mathsf{V}}]는 점 latexmath:[P]와 latexmath:[Q]의 차이입니다.
+.벡터 V⃗는 점 P와 Q의 차이입니다.
 image::aa-point-diff.png[두 점 P와 Q의 차이인 벡터 V]
 
 대수적으로는 각 좌표를 따로 뺍니다.
@@ -133,7 +133,7 @@ Q + \vec{V} = P
 
 [[fig-aa-point-plus-vector]]
 [caption="그림 A-4. "]
-.latexmath:[Q]에 latexmath:[\vec{\mathsf{V}}]를 더하면 latexmath:[P]가 됩니다.
+.Q에 V⃗를 더하면 P가 됩니다.
 image::aa-point-plus-vector.png[점 Q에 벡터 V를 더해 점 P를 얻는 그림]
 
 ==== 벡터의 덧셈
@@ -200,7 +200,7 @@ k \cdot \vec{V} = k \cdot (V_x, V_y, V_z) = (k \cdot V_x, k \cdot V_y, k \cdot V
 
 [stem]
 ++++
-\langle \vec{V}, \vec{W} \rangle = |\vec{V}| \cdot |\vec{W}| \cdot \textrm{cos}(\alpha)
+\langle \vec{V}, \vec{W} \rangle = |\vec{V}| \cdot |\vec{W}| \cdot \cos(\alpha)
 ++++
 
 두 공식 중 어느 쪽을 보더라도 내적에는 교환 법칙(latexmath:[\langle \vec{V}, \vec{W} \rangle = \langle \vec{W}, \vec{V} \rangle])이 성립하고, 스칼라 곱에 대한 결합 법칙(latexmath:[k \cdot \langle \vec{V}, \vec{W} \rangle = \langle k \cdot \vec{V}, \vec{W} \rangle])이 성립함을 알 수 있습니다.
