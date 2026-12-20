@@ -343,7 +343,7 @@ image::07-cos-alpha.png[cos(alpha) 그래프]
 
 [[fig-specular-exponent]]
 [caption="그림 3-13. "]
-.cos(α)ˢ의 그래프
+.cos(α)^s의 그래프
 image::07-specular-exponent.png[cos(alpha)^s 그래프]
 
 latexmath:[s] 값이 클수록 함수는 latexmath:[0] 주변에서 더 "좁아지고" 물체는 더 매끄럽고 반짝여 보입니다. 여기서 latexmath:[s]를 **경면 지수(specular exponent)**라고 부르며, 이는 표면의 고유 속성입니다. 이 모델은 물리적 현실에 기반하지 않으므로 latexmath:[s] 값은 시행착오를 거쳐, 즉 "그럴듯해" 보일 때까지 숫자를 조정해 가며 정할 수밖에 없습니다. 물리 기반 모델이 궁금하다면 양방향 반사 분포 함수(BRDF, bidirectional reflectance distribution function)를 찾아보시기 바랍니다.
@@ -356,7 +356,7 @@ latexmath:[\vec{L}]을 두 벡터 latexmath:[\vec{L_P}]와 latexmath:[\vec{L_N}]
 
 [[fig-nl]]
 [caption="그림 3-14. "]
-.L⃗을 성분 L⃗ₚ와 L⃗ₙ으로 분해한 모습
+.L⃗을 성분 L⃗_P와 L⃗_N으로 분해한 모습
 image::08-nl.png[L 벡터 분해]
 
 latexmath:[\vec{L_N}]은 latexmath:[\vec{L}]을 latexmath:[\vec{N}] 위로 투영한 벡터입니다. 내적의 성질과 latexmath:[|\vec{N}| = 1]이라는 사실에 따라 이 투영의 길이는 latexmath:[\langle \vec{N}, \vec{L} \rangle]입니다. latexmath:[\vec{L_N}]은 latexmath:[\vec{N}]과 평행하다고 정의했으므로 latexmath:[\vec{L_N} = \vec{N} \langle \vec{N}, \vec{L} \rangle]이 됩니다.
@@ -367,7 +367,7 @@ latexmath:[\vec{L_N}]은 latexmath:[\vec{L}]을 latexmath:[\vec{N}] 위로 투�
 
 [[fig-vec-r]]
 [caption="그림 3-15. "]
-.L⃗ᵣ 계산하기
+.L⃗_R 계산하기
 image::08-vec-r.png[반사 벡터 계산]
 
 위에서 구한 식을 대입하면 다음을 얻습니다.
